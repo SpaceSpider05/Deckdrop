@@ -23,6 +23,12 @@ p{color:#b7b6c0;margin:0;font-size:17px;line-height:1.6}
 .cta:hover{color:#11140f;background:#d0ff91;transform:translateY(-3px)}
 .cta svg{width:23px;height:23px}
 .meta{color:#a09fa9;font-size:13px;margin-top:14px}
+.counter{display:flex;align-items:center;gap:5px;margin-top:13px;font-size:14px;color:#c8c7ce;min-height:24px}
+.counter:before{content:"";width:7px;height:7px;border-radius:50%;background:#85838c;margin-right:5px}
+.counter.live:before{background:var(--lime);box-shadow:0 0 9px #bcfa6755}
+.counter strong{font-variant-numeric:tabular-nums;font-size:16px;color:#f6f5f1}
+.counter strong:empty{display:none}
+@media(max-width:740px){.counter{justify-content:center}}
 .art{position:relative;width:105%;aspect-ratio:1.33;isolation:isolate;pointer-events:none}
 .art:before{content:"";position:absolute;inset:-26% -20%;background:radial-gradient(closest-side,#6a499067,transparent);z-index:-3}
 .orbit{position:absolute;inset:17% -3% 13% -6%;border:1px solid #ad94d066;transform:rotate(-29deg);border-radius:100%}

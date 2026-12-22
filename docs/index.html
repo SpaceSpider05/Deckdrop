@@ -8,8 +8,9 @@
 <meta name="theme-color" content="#101012">
 <meta property="og:image" content="https://spacespider05.github.io/Deckdrop/deckdrop.png">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=2">
 <script defer src="art.js"></script>
+<script defer src="downloads.js"></script>
 </head>
 <body id="top">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -27,6 +28,9 @@
 <p>Turn playlists into a queue of YouTube matches. Pick the right versions and save your tracks as MP3 or M4A.</p>
 <a class="cta" href="https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe"><svg aria-hidden="true"><use href="#download"/></svg>Download for Windows</a>
 <div class="meta">Windows 10 &amp; 11 · x64 · 80 MiB · No installer</div>
+<div class="counter" id="downloads" role="status" aria-live="polite" aria-atomic="true" title="GitHub release downloads across all versions, including repeat downloads">
+<strong id="total"></strong><span id="count-label">Checking downloads…</span>
+</div>
 </div>
 <div class="art" aria-hidden="true">
 <div class="orbit"></div><svg class="star"><use href="#spark"/></svg><svg class="star mini"><use href="#spark"/></svg>
@@ -52,6 +56,7 @@
 <section class="wrap faq" id="faq">
 <div><div class="eyebrow">FAQ</div><h2>Good to know.</h2></div>
 <div class="questions">
+<details><summary>What does the download counter measure?</summary><p>It adds up downloads of the Deckdrop EXE and Windows ZIP files across <a href="https://github.com/SpaceSpider05/Deckdrop/releases">GitHub releases</a>. Repeat downloads and tests count too, so the total can exceed the number of people using the app. This page checks GitHub every two minutes while open and visible.</p></details>
 <details><summary>How do I run Deckdrop?</summary><p>Save Deckdrop.exe in a writable folder and double-click it. The first launch unpacks about 173 MiB of tools into your Windows user profile. The EXE is unsigned. You can check its SHA-256 against the <a href="https://github.com/SpaceSpider05/Deckdrop/releases/latest">release notes</a>.</p></details>
 <details><summary>Which computers are supported?</summary><p>Deckdrop targets 64-bit Windows 10 (1809 or newer) and Windows 11. It uses WebView2 when available and can open in your default browser. Searches and downloads need internet access.</p></details>
 <details><summary>Where does the audio come from?</summary><p>Spotify and Apple Music provide track details. Deckdrop uses those details to find versions on YouTube. Matches can vary, and some public playlists may be incomplete. Only save audio you have permission to download.</p></details>
