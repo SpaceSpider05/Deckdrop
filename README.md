@@ -1,4 +1,4 @@
-# Deckdrop 2.0
+# Deckdrop 2.1
 
 Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests compatible tracks and lets you build playlists by dragging tracks into order. The Downloader tab still supports Spotify, Apple Music, YouTube and title searches.
 
@@ -8,7 +8,15 @@ Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests
 
 Click the link above to download the latest executable directly from GitHub Releases. Double-click **Deckdrop.exe** to start. You can skip the source archives and setup scripts.
 
-See the [v2.0.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v2.0.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
+See the [v2.1.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v2.1.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
+
+## Update from inside Deckdrop
+
+**Coming from v2.0 or earlier?** Close Deckdrop and replace your old EXE with this release once. Keep it in the same folder so your music stays in the same location.
+
+Starting with v2.1, Deckdrop checks GitHub for a new stable release on startup and every six hours. Click the version badge beside **Downloader** to check again. When a release is available, pause playback, finish active jobs and choose **Update and restart**. You can close the prompt and come back after your set.
+
+Deckdrop fetches the full EXE over HTTPS, compares its size and SHA-256 with GitHub's release metadata and checks the bundled tools before replacing the running copy. This verifies the download against GitHub. The EXE is unsigned. The old copy stays available for rollback until the replacement window starts. Keep the app in a writable folder and allow room for the new EXE and tools. Music, playlists and library corrections stay in place. The browser fallback opens a new tab and does not carry over its temporary download queue.
 
 ![Smart Library with a waveform, track analysis, playlist and Mix Next suggestions](docs/library.png)
 
@@ -18,7 +26,7 @@ Keep **Deckdrop.exe** in a writable folder. To move it to another PC, copy just 
 
 The unsigned build targets 64-bit Windows 10 (1809 or later) and Windows 11 with the standard Windows utilities, including curl. It uses WebView2 when available. If creating the desktop view fails, it opens a local page in your default browser. You can also run `Deckdrop.exe --browser` to request this mode. The fallback uses a temporary loopback port and exits after three minutes without requests. Its queue is session-specific.
 
-On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\2.0.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for online searches and downloads.
+On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\2.1.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
 
 ## Smart DJ Library
 
@@ -61,3 +69,7 @@ Copy-Item .\target\x86_64-pc-windows-msvc\release\Deckdrop.exe .\Deckdrop.exe
 ```
 
 The optional **Start Deckdrop.cmd** launches the legacy browser version. The Rust desktop build uses `src/main.rs` for window events and state, `src/music.rs` for lookups and downloads, and embeds `index.html` and `desktop.css` at compile time.
+
+## Publishing future updates
+
+Match the version in Cargo.toml to a new stable tag such as `v2.2.0`. Keep the startup check and ready signal in `src/update.rs` and `library.js`. Test the release build, attach it as **Deckdrop.exe** to a draft release in SpaceSpider05/Deckdrop, verify GitHub's SHA-256 digest and publish as the latest stable release. The updater skips drafts, prereleases and versions older than or equal to the installed version.

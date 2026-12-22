@@ -58,6 +58,9 @@ fn serve(mut req: Request, host: &str) {
         || !matches!(
             req.url(),
             "/resolve"
+                | "/updateCheck"
+                | "/updateInstall"
+                | "/updateReady"
                 | "/match"
                 | "/folder"
                 | "/save"
@@ -88,7 +91,15 @@ fn serve(mut req: Request, host: &str) {
     }
     let result = serde_json::from_slice::<Value>(&buf)
         .map_err(|e| e.to_string())
-        .and_then(|v| super::music::request(&req.url()[1..], &v).map_err(|e| e.to_string()));
+        .and_then(|v| {
+            let route = &req.url()[1..];
+            if route.starts_with("update") {
+                super::update::request(route, &v)
+            } else {
+                super::music::request(route, &v)
+            }
+            .map_err(|e| e.to_string())
+        });
     let (code, body) = match result {
         Ok(v) => (200, v),
         Err(e) => (400, json!({"error":e})),

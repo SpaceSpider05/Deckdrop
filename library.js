@@ -319,5 +319,79 @@ audio.ontimeupdate=draw
 audio.onplay=audio.onpause=()=>{player();table()}
 audio.onended=()=>{if(shown.indexOf(current)>=0&&shown.indexOf(current)<shown.length-1)step(1,true)}
 new ResizeObserver(draw).observe($('timeline'))
+// Release checks are automatic. A restart always requires an explicit click.
+const version=document.querySelector('meta[name="deckdrop-version"]').content
+const updates=btn('v'+version,openUpdates)
+updates.id='updates'
+updates.title='Check for Deckdrop updates'
+updates.ariaLabel='Deckdrop '+version+' • Check for updates'
+tabs.after(updates)
+const panel=el('dialog')
+panel.id='updatePanel'
+panel.innerHTML=`<div class="updateHeading"><strong>Deckdrop updates</strong><button id="later" aria-label="Close">×</button></div>
+<p id="installed"></p><h2 id="updateTitle"></h2><p id="updateDetail" role="status"></p>
+<progress id="installProgress" hidden></progress>
+<div class="updateActions"><button id="checkAgain">Check again</button><button class="green" id="installNow" hidden>Update and restart</button></div>`
+document.body.append(panel)
+$('installed').textContent='Installed version '+version
+let offer=null,checking=false,installing=false,lastCheck=0
+function updateMessage(title,description){
+ $('updateTitle').textContent=title
+ $('updateDetail').textContent=description
+}
+function openUpdates(){
+ panel.showModal()
+ if(!offer&&!checking)checkUpdates()
+}
+async function checkUpdates(){
+ if(checking||installing)return
+ checking=true;lastCheck=Date.now()
+ $('checkAgain').disabled=true
+ $('installNow').hidden=true
+ updateMessage('Checking GitHub…','Looking for a newer stable release.')
+ try{
+   offer=await api('updateCheck')
+   if(offer){
+     updateMessage(offer.tag+' is available','Deckdrop will download '+Math.ceil(offer.size/1048576)+' MiB, verify it and restart. Your music and playlists stay in place.'+(desktop?'':' The browser queue is temporary. Close the old tab after the new one opens.'))
+   }else updateMessage('You’re up to date','Deckdrop checks for new releases on startup and every six hours.')
+ }catch(e){offer=null;updateMessage('Couldn’t check for updates',e.message)}
+ finally{
+   updates.textContent=offer?'Update '+offer.tag:'v'+version
+   updates.classList.toggle('available',!!offer)
+   updates.ariaLabel=offer?'Update available '+offer.tag:'Deckdrop '+version+' • Check for updates'
+   $('installNow').hidden=!offer
+   $('checkAgain').disabled=false
+   checking=false
+ }
+}
+$('later').onclick=()=>panel.close()
+panel.oncancel=e=>{if(installing)e.preventDefault()}
+$('checkAgain').onclick=checkUpdates
+$('installNow').onclick=async()=>{
+ if(installing||!offer)return
+ if(running||searching.size||$('find').disabled||scanning||loading||!audio.paused){
+   updateMessage('Finish your session first','Pause playback and let active searches, downloads and library scans finish. Then click Update and restart again.')
+   return
+ }
+ installing=true
+ $('checkAgain').disabled=$('later').disabled=$('installNow').disabled=true
+ $('installProgress').hidden=false
+ updateMessage('Updating to '+offer.tag,'Downloading and verifying Deckdrop. Keep this window open until the new app starts.')
+ try{
+   await saved
+   await api('updateInstall',{tag:offer.tag})
+ }catch(e){
+   if(!desktop&&e instanceof TypeError){
+     updateMessage('Check the new window','If Deckdrop has restarted, close this tab. Otherwise reopen the EXE to check the version.')
+   }else updateMessage('Update interrupted',e.message)
+ }finally{
+   $('installProgress').hidden=true
+   $('checkAgain').disabled=$('later').disabled=$('installNow').disabled=false
+   installing=false
+ }
+}
 show(true)
+api('updateReady').catch(()=>{})
+checkUpdates()
+setInterval(()=>{if(Date.now()-lastCheck>=6*60*60*1000&&!panel.open)checkUpdates()},60000)
 })()

@@ -4,6 +4,7 @@ mod browser;
 mod library;
 mod music;
 mod portable;
+mod update;
 use serde_json::{Value, json};
 use std::{
     error::Error,
@@ -46,6 +47,12 @@ fn main() {
     }
 }
 fn start() -> Result<(), Box<dyn Error>> {
+    if std::env::args().any(|a| a == "--deckdrop-preflight") {
+        if portable::prepare().is_err() {
+            std::process::exit(1)
+        }
+        return Ok(());
+    }
     portable::prepare()?;
     if std::env::args().any(|a| a == "--browser" || a == "--browser-test") {
         return browser::start();
@@ -105,6 +112,9 @@ fn start() -> Result<(), Box<dyn Error>> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
+                if update::swapping() {
+                    return;
+                }
                 *control_flow = ControlFlow::Exit;
             }
             Event::UserEvent(UserEvent::IpcResponse(response)) => {
@@ -116,16 +126,26 @@ fn start() -> Result<(), Box<dyn Error>> {
 }
 
 fn html() -> String {
-    include_str!("../index.html").replace(
-        r#"<link rel="stylesheet" href="desktop.css">"#,
-        concat!("<style>", include_str!("../desktop.css"), "</style>"),
-    ) + concat!(
-        "<style>",
-        include_str!("../library.css"),
-        "</style><script>",
-        include_str!("../library.js"),
-        "</script>"
-    )
+    include_str!("../index.html")
+        .replace(
+            "<title>Deckdrop",
+            concat!(
+                r#"<meta name="deckdrop-version" content=""#,
+                env!("CARGO_PKG_VERSION"),
+                r#""><title>Deckdrop"#
+            ),
+        )
+        .replace(
+            r#"<link rel="stylesheet" href="desktop.css">"#,
+            concat!("<style>", include_str!("../desktop.css"), "</style>"),
+        )
+        + concat!(
+            "<style>",
+            include_str!("../library.css"),
+            "</style><script>",
+            include_str!("../library.js"),
+            "</script>"
+        )
 }
 fn handle_ipc(body: &str) -> Option<IpcResponse> {
     let message: Value = match serde_json::from_str(body) {
@@ -141,6 +161,10 @@ fn handle_ipc(body: &str) -> Option<IpcResponse> {
     let data = message.get("data").cloned().unwrap_or_else(|| json!({}));
 
     match route {
+        Some(r @ ("updateCheck" | "updateInstall" | "updateReady")) => Some(IpcResponse {
+            key: key?,
+            result: update::request(r, &data).map_err(|e| e.to_string()),
+        }),
         Some("state") => {
             if let Err(error) = save_state(&data) {
                 eprintln!("Could not save Deckdrop state: {error}");

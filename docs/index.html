@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deckdrop 2.0 — Smart DJ library for Windows</title>
-<meta name="description" content="Find the BPM and Camelot key of local music, preview waveforms and build DJ playlists with compatible tracks. Download Deckdrop 2.0 for Windows.">
+<title>Deckdrop 2.1 — Smart DJ library for Windows</title>
+<meta name="description" content="Analyze BPM and key, preview waveforms and build playlists. Deckdrop 2.1 for Windows now checks for updates inside the app.">
 <meta name="theme-color" content="#101012">
 <meta property="og:image" content="https://spacespider05.github.io/Deckdrop/library.png">
 <link rel="icon" href="icon.svg">
@@ -23,11 +23,12 @@
 <main>
 <section class="wrap hero">
 <div class="intro">
-<div class="eyebrow"><span class="light"></span> Deckdrop 2.0 · Windows</div>
+<div class="eyebrow"><span class="light"></span> Deckdrop 2.1 · Windows</div>
 <h1>Find your<br><em>next mix.</em></h1>
 <p>Scan your music for BPM and key. Preview the waveform, find compatible tracks and drag them into your next set.</p>
 <a class="cta" href="https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe"><svg aria-hidden="true"><use href="#download"/></svg>Download for Windows</a>
 <div class="meta">Windows 10 &amp; 11 · x64 · One EXE · No installer</div>
+<div class="meta"><a href="#updates" style="color:var(--violet)">New in 2.1 · In-app updates ↓</a></div>
 <div class="counter" id="downloads" role="status" aria-live="polite" aria-atomic="true" title="GitHub release downloads across all versions, including repeat downloads">
 <strong id="total"></strong><span id="count-label">Checking downloads…</span>
 </div>
@@ -46,7 +47,7 @@
 <div><svg viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="5" width="34" height="23" rx="7" fill="#ff3737"/><path d="M15 11v11l10-5.5z" fill="white"/></svg>YouTube</div>
 </div>
 <section class="wrap feature" id="library">
-<div class="eyebrow">New in 2.0 · Smart DJ Library</div>
+<div class="eyebrow">Smart DJ Library</div>
 <h2>Your music, ready to mix.</h2>
 <p>Add a folder and analyze your tracks offline. Deckdrop leaves the originals in place.</p>
 <a href="library.png" class="preview"><img width="1770" height="1170" loading="lazy" src="library.png" alt="Smart Library with a draggable waveform, BPM and Camelot key columns, a playlist and Mix Next recommendations"></a>
@@ -66,6 +67,7 @@
 <section class="wrap faq" id="faq">
 <div><div class="eyebrow">FAQ</div><h2>Good to know.</h2></div>
 <div class="questions">
+<details id="updates" open><summary>How do in-app updates work?</summary><p>On v2.0 or earlier, close the app and replace your EXE once. From v2.1 onward, Deckdrop checks GitHub at launch and every six hours. Click the version badge to check manually. When you’re ready, choose <strong>Update and restart</strong>. Deckdrop downloads and verifies the new EXE for you. Your music and playlists stay in place.</p></details>
 <details><summary>Can I use my existing music offline?</summary><p>Yes. Select Add folder in Library to scan MP3, WAV, FLAC, M4A, AAC, OGG and Opus files. Analysis runs locally. Playback depends on your Windows audio codecs. The Downloader tab needs internet access.</p></details>
 <details><summary>Can I correct the BPM or key?</summary><p>Yes. Select ••• on a track to edit its tempo and Camelot key. Mix Next uses your changes. The energy score is based on loudness, so listen to the track before deciding where it fits.</p></details>
 <details><summary>What does the download counter measure?</summary><p>It adds up downloads of the Deckdrop EXE and Windows ZIP files across <a href="https://github.com/SpaceSpider05/Deckdrop/releases">GitHub releases</a>. Repeat downloads and tests count too, so the total can exceed the number of people using the app. This page checks GitHub every two minutes while open and visible.</p></details>

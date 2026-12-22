@@ -50,3 +50,16 @@ header{gap:15px}.brand{margin-right:10px}.modes{margin-right:auto;display:flex;g
 @media(max-width:1090px){.workspace{grid-template-columns:160px minmax(0,1fr) 160px;gap:12px}.tracks{padding:0 10px}.song{gap:4px;grid-template-columns:20px minmax(0,1fr) 40px 37px 40px 40px 45px}.meter{width:34px}.songActions{gap:4px}.labels span:nth-child(5){font-size:0}.labels span:nth-child(5):after{content:'LVL';font-size:10px}header{gap:8px}.folder-control label{display:none}}
 @media(max-width:930px){.workspace{grid-template-columns:145px minmax(0,1fr)}.related{grid-column:1/-1}#matches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#deck{grid-template-columns:105px minmax(0,1fr);gap:15px;padding:14px}#stats{gap:5px}#stats b{padding:6px}.folder-control input{max-width:110px}.modes button{padding:7px}.libtop h1{font-size:26px}header .brand{font-size:21px;margin-right:0}}
 @media(max-width:710px){.workspace{display:block}#deck{display:block}#artwork,.labels span:nth-child(5),.meter,#volLabel{display:none}.trackline,.libtop,.tools,header{flex-wrap:wrap}.song{grid-template-columns:17px minmax(0,1fr) 32px 33px 36px 44px;padding:10px 1px}.tracks{border:0;padding:0}.workspace aside{margin:18px 0}#groups,#lists{display:grid;grid-template-columns:1fr 1fr}#matches{grid-template-columns:repeat(2,minmax(0,1fr))}.tools h3{min-width:110px}.tools input{min-width:100px}}
+#updates{font-size:12px;border-radius:18px;color:#c6b5eb;padding:7px 11px;background:#24212b;white-space:nowrap}
+#updates.available{background:var(--lime);color:#101014}
+#updatePanel{width:min(450px,92%);background:#1c1b23;color:#f5f3fa;border:1px solid #4b475a;padding:26px;border-radius:19px;box-shadow:0 24px 70px #0008}
+#updatePanel::backdrop{background:#05050ae0}
+.updateHeading,.updateActions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.updateHeading strong{color:#c8b5ff;font-size:16px}
+#later{font-size:22px;background:none;border:0;padding:0 3px}
+#updatePanel h2{margin:25px 0 10px;letter-spacing:-.6px;font-size:24px}
+#updatePanel p{font-size:14px;line-height:1.55;color:#c0bdcc;overflow-wrap:anywhere}
+#updatePanel #installed{font-size:13px;margin:0;color:#a5a1af}
+.updateActions{justify-content:flex-end;margin-top:25px;flex-wrap:wrap}
+#installProgress{width:100%;accent-color:var(--lime)}
+@media(max-width:1050px){header{flex-wrap:wrap;height:auto;min-height:78px;padding:12px 0}.folder-control input{width:114px}}
