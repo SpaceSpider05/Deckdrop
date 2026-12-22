@@ -1,0 +1,10 @@
+[package]
+name = "Deckdrop"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+wry = {version="0.55",default-features=false}
+tao = "0.34"
+serde_json = "1"
+url = "2"

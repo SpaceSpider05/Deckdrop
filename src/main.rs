@@ -1,0 +1,262 @@
+#![windows_subsystem = "windows"]
+mod music;
+use serde_json::{Value, json};
+use std::{
+    error::Error,
+    fs,
+    path::PathBuf,
+    process::{Command, Stdio},
+    thread,
+};
+use tao::{
+    dpi::LogicalSize,
+    event::{Event, WindowEvent},
+    event_loop::{ControlFlow, EventLoopBuilder},
+    window::WindowBuilder,
+};
+use wry::{NewWindowResponse, WebView, WebViewBuilder, http::Request};
+
+enum UserEvent {
+    IpcResponse(IpcResponse),
+}
+
+struct IpcResponse {
+    key: u64,
+    result: Result<Value, String>,
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    let window = WindowBuilder::new()
+        .with_title("Deckdrop  •  DJ music library")
+        .with_window_icon(Some(icon()))
+        .with_inner_size(LogicalSize::new(1180.0, 780.0))
+        .with_min_inner_size(LogicalSize::new(760.0, 600.0))
+        .build(&event_loop)?;
+
+    let state = load_state();
+    let initial_state = serde_json::to_string(&state)?;
+    let ipc_proxy = proxy.clone();
+    let handler = move |request: Request<String>| {
+        let body = request.body().to_owned();
+        if body.starts_with("{\"route\":\"state\"") {
+            handle_ipc(&body);
+            return;
+        }
+        let proxy = ipc_proxy.clone();
+        thread::spawn(move || {
+            if let Some(response) = handle_ipc(&body) {
+                let _ = proxy.send_event(UserEvent::IpcResponse(response));
+            }
+        });
+    };
+
+    let webview = WebViewBuilder::new()
+        .with_html(include_str!("../index.html").replace(
+            r#"<link rel="stylesheet" href="desktop.css">"#,
+            concat!("<style>", include_str!("../desktop.css"), "</style>"),
+        ))
+        .with_initialization_script(format!("window.initialState = {initial_state};"))
+        .with_ipc_handler(handler)
+        .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
+        .with_navigation_handler(|u| {
+            u.starts_with("about:blank") || u.starts_with("data:text/html")
+        })
+        .with_devtools(cfg!(debug_assertions))
+        .build(&window)?;
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(UserEvent::IpcResponse(response)) => {
+                respond_to_webview(&webview, response);
+            }
+            _ => {}
+        }
+    });
+}
+
+fn resource_root() -> PathBuf {
+    let p = std::env::current_exe()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    if !p.join("yt-dlp.exe").exists() && p.parent().is_some_and(|d| d.ends_with("target")) {
+        if let Some(root) = p
+            .ancestors()
+            .nth(2)
+            .filter(|r| r.join("Cargo.toml").is_file())
+        {
+            return root.to_owned();
+        }
+    }
+    p
+}
+fn handle_ipc(body: &str) -> Option<IpcResponse> {
+    let message: Value = match serde_json::from_str(body) {
+        Ok(message) => message,
+        Err(error) => {
+            eprintln!("Invalid Deckdrop IPC message: {error}");
+            return None;
+        }
+    };
+
+    let route = message.get("route").and_then(Value::as_str);
+    let key = message.get("key").and_then(Value::as_u64);
+    let data = message.get("data").cloned().unwrap_or_else(|| json!({}));
+
+    match route {
+        Some("state") => {
+            if let Err(error) = save_state(&data) {
+                eprintln!("Could not save Deckdrop state: {error}");
+            }
+            None
+        }
+        Some("watch") => {
+            let key = key?;
+            let result = open_youtube(&data).map(|_| json!(true));
+            Some(IpcResponse {
+                key,
+                result: result.map_err(|error| error.to_string()),
+            })
+        }
+        Some(route @ ("resolve" | "match" | "folder" | "save" | "paste")) => {
+            let key = key?;
+            Some(IpcResponse {
+                key,
+                result: music::request(route, &data).map_err(|e| e.to_string()),
+            })
+        }
+        Some(route) => {
+            eprintln!("Unknown Deckdrop IPC route: {route}");
+            None
+        }
+        None => {
+            eprintln!("Deckdrop IPC message had no route");
+            None
+        }
+    }
+}
+
+fn respond_to_webview(webview: &WebView, response: IpcResponse) {
+    let result = match response.result {
+        Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_owned()),
+        Err(error) => {
+            let error =
+                serde_json::to_string(&error).unwrap_or_else(|_| "\"Unknown error\"".to_owned());
+            let script = format!("window.receive({}, null, {error});", response.key);
+            if let Err(error) = webview.evaluate_script(&script) {
+                eprintln!("Could not deliver Deckdrop IPC error: {error}");
+            }
+            return;
+        }
+    };
+    let script = format!("window.receive({}, {result}, null);", response.key);
+    if let Err(error) = webview.evaluate_script(&script) {
+        eprintln!("Could not deliver Deckdrop IPC response: {error}");
+    }
+}
+
+fn open_youtube(data: &Value) -> Result<(), Box<dyn Error>> {
+    let id = data
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or("Missing YouTube video id.")?;
+    if id.len() != 11
+        || !id
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_'))
+    {
+        return Err("Invalid YouTube video id.".into());
+    }
+    open_external(&format!("https://www.youtube.com/watch?v={id}"))
+}
+
+fn open_external(url: &str) -> Result<(), Box<dyn Error>> {
+    Command::new("explorer.exe")
+        .arg(url)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    Ok(())
+}
+
+fn state_path() -> Result<PathBuf, Box<dyn Error>> {
+    let app_data = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
+        .unwrap_or_else(std::env::temp_dir);
+    Ok(app_data.join("Deckdrop").join("state.json"))
+}
+
+fn load_state() -> Value {
+    let default = json!({"crate": "[]", "past": "[]"});
+    let Ok(path) = state_path() else {
+        return default;
+    };
+    let Ok(contents) = fs::read_to_string(&path) else {
+        return default;
+    };
+    match serde_json::from_str::<Value>(&contents) {
+        Ok(state)
+            if state.get("crate").and_then(Value::as_str).is_some()
+                && state.get("past").and_then(Value::as_str).is_some() =>
+        {
+            state
+        }
+        Ok(_) => {
+            eprintln!(
+                "Deckdrop state from {} has an invalid shape.",
+                path.display()
+            );
+            default
+        }
+        Err(error) => {
+            eprintln!(
+                "Could not read Deckdrop state from {}: {error}",
+                path.display()
+            );
+            default
+        }
+    }
+}
+
+fn save_state(state: &Value) -> Result<(), Box<dyn Error>> {
+    let path = state_path()?;
+    if let Some(directory) = path.parent() {
+        fs::create_dir_all(directory)?;
+    }
+    let state = serde_json::to_vec_pretty(state)?;
+    let temp = path.with_extension("tmp");
+    fs::write(&temp, state)?;
+    fs::rename(temp, path)?;
+    Ok(())
+}
+
+fn icon() -> tao::window::Icon {
+    let mut rgba = vec![];
+    for y in 0..64i32 {
+        for x in 0..64i32 {
+            let light = [(14, 9), (24, 20), (34, 14), (44, 7)]
+                .iter()
+                .any(|&(cx, h)| (x + (y - 32) / 5 - cx).abs() < 4 && (y - 32).abs() <= h);
+            rgba.extend(if light {
+                [191, 252, 103, 255]
+            } else {
+                [23, 22, 28, 255]
+            });
+        }
+    }
+    tao::window::Icon::from_rgba(rgba, 64, 64).unwrap()
+}

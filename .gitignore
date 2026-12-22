@@ -1,0 +1,18 @@
+/*
+!/.gitignore
+!/Cargo.toml
+!/Cargo.lock
+!/src/
+!/index.html
+!/desktop.css
+!/package.json
+!/package-lock.json
+!/Setup.cmd
+!/README.md
+!/docs/
+!/server.js
+!/Start Deckdrop.cmd
+/docs/*
+!/docs/deckdrop.png
+/src/*
+!/src/*.rs
