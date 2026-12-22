@@ -18,3 +18,9 @@
 !/src/*.rs
 
 !/pack.cjs
+
+!/docs/index.html
+!/docs/site.css
+!/docs/art.js
+!/docs/icon.svg
+!/docs/.nojekyll

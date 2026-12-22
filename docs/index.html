@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deckdrop — From playlist to DJ crate</title>
+<meta name="description" content="Find YouTube matches for your playlists, review versions and save authorized tracks in MP3 or M4A. Download Deckdrop for Windows 10 and 11.">
+<meta name="theme-color" content="#101012">
+<meta property="og:image" content="https://spacespider05.github.io/Deckdrop/deckdrop.png">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="art.js"></script>
+</head>
+<body id="top">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="spark" viewBox="0 0 40 40"><path fill="currentColor" d="M20 0Q21 19 40 20Q21 21 20 40Q19 21 0 20Q19 19 20 0"/></symbol>
+</svg>
+<header><nav class="wrap" aria-label="Main"><a class="brand" href="#top"><img width="43" height="43" src="icon.svg" alt="">Deckdrop</a>
+<a class="navlink" href="#workflow">How it works</a><a class="navlink" href="#faq">FAQ</a>
+<a class="git" href="https://github.com/SpaceSpider05/Deckdrop">GitHub <span>↗</span></a></nav></header>
+<main>
+<section class="wrap hero">
+<div class="intro">
+<div class="eyebrow"><span class="light"></span> DJ tools for Windows</div>
+<h1>From playlist<br>to <em>DJ crate.</em></h1>
+<p>Turn playlists into a queue of YouTube matches. Pick the right versions and save your tracks as MP3 or M4A.</p>
+<a class="cta" href="https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe"><svg aria-hidden="true"><use href="#download"/></svg>Download for Windows</a>
+<div class="meta">Windows 10 &amp; 11 · x64 · 80 MiB · No installer</div>
+</div>
+<div class="art" aria-hidden="true">
+<div class="orbit"></div><svg class="star"><use href="#spark"/></svg><svg class="star mini"><use href="#spark"/></svg>
+<canvas id="sleeve" width="1000" height="1000"></canvas>
+<div class="disc"><div class="label"><canvas id="label" width="440" height="440"></canvas></div></div>
+<svg class="star bottom"><use href="#spark"/></svg>
+</div>
+</section>
+<div class="wrap platforms">
+<span class="eyebrow">Works with</span>
+<div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#50dc83"/><path d="M7 11q10-3 18 1.8M8 16q8-2.5 15 1.7M9 21q7-2 13 1" stroke="#101012" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>Spotify</div>
+<div><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#fd526b"/><path fill="white" d="M12 9l12-3v15c0 4-7 4-7 1 0-2 2-3 5-3V11l-8 2v11c0 4-7 4-7 1 0-2 2-3 5-3z"/></svg>Apple Music</div>
+<div><svg viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="5" width="34" height="23" rx="7" fill="#ff3737"/><path d="M15 11v11l10-5.5z" fill="white"/></svg>YouTube</div>
+</div>
+<section class="wrap workflow" id="workflow">
+<div><div class="eyebrow">How it works</div><h2>Prep your set.</h2>
+<ol><li><h3>Paste a link</h3><p>Start with a Spotify playlist, a track or album from Spotify or Apple Music, or a YouTube link. You can also search by title.</p></li>
+<li><h3>Check the mix</h3><p>Review the suggested YouTube matches. Compare durations and listen on YouTube to check the edit before saving.</p></li>
+<li><h3>Save your tracks</h3><p>Choose MP3 or M4A and a folder. Save individual tracks or queue up to three downloads at a time.</p></li></ol>
+</div>
+<a class="preview" href="deckdrop.png" aria-label="Open full-size Deckdrop screenshot"><img src="deckdrop.png" loading="lazy" width="1770" height="1170" alt="Deckdrop queue with a matched track, format selector and download controls"><span>View full size ↗</span></a>
+</section>
+<section class="wrap faq" id="faq">
+<div><div class="eyebrow">FAQ</div><h2>Good to know.</h2></div>
+<div class="questions">
+<details><summary>How do I run Deckdrop?</summary><p>Save Deckdrop.exe in a writable folder and double-click it. The first launch unpacks about 173 MiB of tools into your Windows user profile. The EXE is unsigned. You can check its SHA-256 against the <a href="https://github.com/SpaceSpider05/Deckdrop/releases/latest">release notes</a>.</p></details>
+<details><summary>Which computers are supported?</summary><p>Deckdrop targets 64-bit Windows 10 (1809 or newer) and Windows 11. It uses WebView2 when available and can open in your default browser. Searches and downloads need internet access.</p></details>
+<details><summary>Where does the audio come from?</summary><p>Spotify and Apple Music provide track details. Deckdrop uses those details to find versions on YouTube. Matches can vary, and some public playlists may be incomplete. Only save audio you have permission to download.</p></details>
+<details><summary>Where are my files saved?</summary><p>Click Open folder in Deckdrop to see your files. By default, the Music folder sits beside the EXE. If that location is read-only, look under Music → Deckdrop in your Windows profile.</p></details>
+</div>
+</section>
+<section class="wrap end"><h2>Ready for your next set?</h2><a class="cta" href="https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe"><svg aria-hidden="true"><use href="#download"/></svg>Download for Windows</a></section>
+</main>
+<footer class="wrap"><a class="brand" href="#top"><img width="36" height="36" src="icon.svg" alt="">Deckdrop</a><a href="https://github.com/SpaceSpider05/Deckdrop/releases">Releases ↗</a><a href="https://github.com/SpaceSpider05/Deckdrop/issues">Report an issue ↗</a></footer>
+</body></html>

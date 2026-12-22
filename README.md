@@ -4,7 +4,7 @@ Build a DJ queue from Spotify, Apple Music, YouTube or a song title. Deckdrop ru
 
 ## [Download Deckdrop.exe for Windows x64](https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe)
 
-**One portable file · Windows 10 or 11 · About 80 MiB**
+[Visit the Deckdrop website](https://spacespider05.github.io/Deckdrop/) · **One portable file · Windows 10 or 11 · About 80 MiB**
 
 Click the link above to download the latest executable directly from GitHub Releases. Double-click **Deckdrop.exe** to start. You can skip the source archives and setup scripts.
 
