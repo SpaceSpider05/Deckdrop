@@ -7,7 +7,7 @@ fn run(mut cmd: Command) -> Result<String> {
     if cmd.get_program().to_string_lossy().ends_with("yt-dlp.exe")
         && !std::path::Path::new(cmd.get_program()).is_file()
     {
-        return Err("Missing yt-dlp.exe. Run Setup.cmd in the Deckdrop folder.".into());
+        return Err("The bundled downloader is missing. Reopen Deckdrop.".into());
     }
     let out = cmd.creation_flags(0x08000000).output()?;
     if !out.status.success() {
@@ -29,13 +29,16 @@ fn get(url: String) -> Result<String> {
     run(cmd)
 }
 fn youtube() -> Command {
-    let mut cmd = Command::new(super::resource_root().join("yt-dlp.exe"));
+    let mut cmd = Command::new(super::portable::tools().join("yt-dlp.exe"));
     cmd.args([
         "--ignore-config",
         "--encoding",
         "utf-8",
         "--js-runtimes",
-        "node",
+        &format!(
+            "node:{}",
+            super::portable::tools().join("node.exe").display()
+        ),
         "--socket-timeout",
         "15",
         "--retries",
@@ -166,7 +169,7 @@ fn folder(s: &str) -> Result<PathBuf> {
     {
         return Err("Invalid music folder name".into());
     }
-    let path = super::resource_root().join(s);
+    let path = super::portable::music_base().join(s);
     fs::create_dir_all(&path)?;
     Ok(path)
 }
@@ -204,12 +207,7 @@ fn save(b: &Value) -> Result<Value> {
                 }
             })
             .collect::<String>();
-        let root = super::resource_root();
-        let ff = if root.join("ffmpeg.exe").exists() {
-            root
-        } else {
-            root.join("node_modules/@ffmpeg-installer/win32-x64")
-        };
+        let ff = super::portable::tools();
         let mut cmd = youtube();
         cmd.args([
             "--no-playlist",

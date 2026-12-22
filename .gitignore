@@ -16,3 +16,5 @@
 !/docs/deckdrop.png
 /src/*
 !/src/*.rs
+
+!/pack.cjs

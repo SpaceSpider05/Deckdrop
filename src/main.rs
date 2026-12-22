@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
+mod browser;
 mod music;
+mod portable;
 use serde_json::{Value, json};
 use std::{
     error::Error,
@@ -25,7 +27,28 @@ struct IpcResponse {
     result: Result<Value, String>,
 }
 
-fn main() -> Result<(), Box<dyn Error>> {
+fn main() {
+    if let Err(err) = start() {
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn MessageBoxW(hwnd: usize, msg: *const u16, title: *const u16, flags: u32) -> i32;
+        }
+        let text: Vec<u16> = format!("Could not start Deckdrop. {err}")
+            .encode_utf16()
+            .chain([0])
+            .collect();
+        let title: Vec<u16> = "Deckdrop".encode_utf16().chain([0]).collect();
+        unsafe {
+            MessageBoxW(0, text.as_ptr(), title.as_ptr(), 16);
+        }
+    }
+}
+fn start() -> Result<(), Box<dyn Error>> {
+    portable::prepare()?;
+    if std::env::args().any(|a| a == "--browser" || a == "--browser-test") {
+        return browser::start();
+    }
+
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
@@ -53,11 +76,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         });
     };
 
-    let webview = WebViewBuilder::new()
-        .with_html(include_str!("../index.html").replace(
-            r#"<link rel="stylesheet" href="desktop.css">"#,
-            concat!("<style>", include_str!("../desktop.css"), "</style>"),
-        ))
+    let mut context = wry::WebContext::new(Some(state_path()?.with_file_name("webview")));
+    let webview = match WebViewBuilder::new_with_web_context(&mut context)
+        .with_html(html())
         .with_initialization_script(format!("window.initialState = {initial_state};"))
         .with_ipc_handler(handler)
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
@@ -65,7 +86,14 @@ fn main() -> Result<(), Box<dyn Error>> {
             u.starts_with("about:blank") || u.starts_with("data:text/html")
         })
         .with_devtools(cfg!(debug_assertions))
-        .build(&window)?;
+        .build(&window)
+    {
+        Ok(v) => v,
+        Err(_) => {
+            drop(window);
+            return browser::start();
+        }
+    };
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -85,22 +113,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
 }
 
-fn resource_root() -> PathBuf {
-    let p = std::env::current_exe()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .to_path_buf();
-    if !p.join("yt-dlp.exe").exists() && p.parent().is_some_and(|d| d.ends_with("target")) {
-        if let Some(root) = p
-            .ancestors()
-            .nth(2)
-            .filter(|r| r.join("Cargo.toml").is_file())
-        {
-            return root.to_owned();
-        }
-    }
-    p
+fn html() -> String {
+    include_str!("../index.html").replace(
+        r#"<link rel="stylesheet" href="desktop.css">"#,
+        concat!("<style>", include_str!("../desktop.css"), "</style>"),
+    )
 }
 fn handle_ipc(body: &str) -> Option<IpcResponse> {
     let message: Value = match serde_json::from_str(body) {
