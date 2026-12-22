@@ -1,16 +1,16 @@
-# Deckdrop
+# Deckdrop 2.0
 
-Build a DJ queue from Spotify, Apple Music, YouTube or a song title. Deckdrop runs in a Windows desktop window built with Rust, Tao, Wry and WebView2.
+Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests compatible tracks and lets you build playlists by dragging tracks into order. The Downloader tab still supports Spotify, Apple Music, YouTube and title searches.
 
 ## [Download Deckdrop.exe for Windows x64](https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe)
 
-[Visit the Deckdrop website](https://spacespider05.github.io/Deckdrop/) · **One portable file · Windows 10 or 11 · About 80 MiB**
+[Visit the Deckdrop website](https://spacespider05.github.io/Deckdrop/) · **One portable file · Windows 10 or 11 · About 81 MiB**
 
 Click the link above to download the latest executable directly from GitHub Releases. Double-click **Deckdrop.exe** to start. You can skip the source archives and setup scripts.
 
-See the [v1.1.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v1.1.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
+See the [v2.0.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v2.0.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
 
-![Deckdrop desktop showing a YouTube match in the queue](docs/deckdrop.png)
+![Smart Library with a waveform, track analysis, playlist and Mix Next suggestions](docs/library.png)
 
 ## Open the app
 
@@ -18,9 +18,21 @@ Keep **Deckdrop.exe** in a writable folder. To move it to another PC, copy just 
 
 The unsigned build targets 64-bit Windows 10 (1809 or later) and Windows 11 with the standard Windows utilities, including curl. It uses WebView2 when available. If creating the desktop view fails, it opens a local page in your default browser. You can also run `Deckdrop.exe --browser` to request this mode. The fallback uses a temporary loopback port and exits after three minutes without requests. Its queue is session-specific.
 
-On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\1.1.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for searches and downloads.
+On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\2.0.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for online searches and downloads.
 
-## Prepare a set
+## Smart DJ Library
+
+1. Choose **Add folder** to include local tracks and subfolders. The library also checks Music beside the EXE and your active download folder. Use **Rescan** after external changes. MP3, M4A, FLAC, WAV, AAC, OGG and Opus files are indexed in place. A filename like `Artist - Title.mp3` supplies artist and title.
+2. Browse automatic tempo and high-energy groups, or sort by BPM, Camelot key, energy, length, artist or title. Analysis runs offline. It estimates tempos from 70 to 190 BPM and compares pitch classes against major and minor profiles. The 1–10 energy score measures loudness. Use **•••** on a track to correct BPM and key or restore estimates.
+3. Select a title and click or drag on its waveform to seek. Press play to audition the track. Previews load into memory, require a supported browser codec and are limited to 512 MiB per file.
+4. **Mix Next** recommends tracks within 6% of the selected tempo that share its key, use the relative major or minor, or sit one step away on the same Camelot ring. Listen to check the transition.
+5. Create a playlist with **＋**. Drag tracks onto its name or use the track's **＋** button. Open the playlist, clear the search filter and choose **Play order** to rearrange tracks by dragging rows. Removing a playlist leaves audio files intact.
+
+Library folders, cached results, corrections and playlists stay in `%LOCALAPPDATA%\Deckdrop\library`. Playlists reference files by location. Moving or renaming tracks can break those references. Copying the EXE alone to another PC starts a separate library.
+
+## Downloader
+
+![Deckdrop Downloader showing a YouTube match](docs/deckdrop.png)
 
 - Paste a public Spotify track, album or playlist, an Apple Music track or album, or a YouTube video or playlist. You can also type an artist and title. Choose **Find tracks**.
 - Spotify and Apple Music supply metadata. Deckdrop searches YouTube for audio and ranks candidates by duration. Open the YouTube link and check the version, especially for remixes and clean edits.

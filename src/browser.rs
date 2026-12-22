@@ -55,13 +55,34 @@ fn serve(mut req: Request, host: &str) {
     if req.method() != &Method::Post
         || header("Origin") != format!("http://{host}")
         || header("Content-Type") != "application/json"
-        || !matches!(req.url(), "/resolve" | "/match" | "/folder" | "/save")
+        || !matches!(
+            req.url(),
+            "/resolve"
+                | "/match"
+                | "/folder"
+                | "/save"
+                | "/libscan"
+                | "/libstore"
+                | "/libaudio"
+                | "/libanalyze"
+        )
     {
         let _ = req.respond(Response::empty(403));
         return;
     }
     let mut buf = Vec::new();
-    if req.as_reader().take(8193).read_to_end(&mut buf).is_err() || buf.len() > 8192 {
+    let limit = if req.url() == "/libstore" {
+        8_000_000
+    } else {
+        8192
+    };
+    if req
+        .as_reader()
+        .take(limit + 1)
+        .read_to_end(&mut buf)
+        .is_err()
+        || buf.len() as u64 > limit
+    {
         let _ = req.respond(Response::empty(400));
         return;
     }

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deckdrop — From playlist to DJ crate</title>
-<meta name="description" content="Find YouTube matches for your playlists, review versions and save authorized tracks in MP3 or M4A. Download Deckdrop for Windows 10 and 11.">
+<title>Deckdrop 2.0 — Smart DJ library for Windows</title>
+<meta name="description" content="Find the BPM and Camelot key of local music, preview waveforms and build DJ playlists with compatible tracks. Download Deckdrop 2.0 for Windows.">
 <meta name="theme-color" content="#101012">
-<meta property="og:image" content="https://spacespider05.github.io/Deckdrop/deckdrop.png">
+<meta property="og:image" content="https://spacespider05.github.io/Deckdrop/library.png">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="site.css?v=2">
+<link rel="stylesheet" href="site.css?v=3">
 <script defer src="art.js"></script>
 <script defer src="downloads.js"></script>
 </head>
@@ -18,16 +18,16 @@
 <symbol id="spark" viewBox="0 0 40 40"><path fill="currentColor" d="M20 0Q21 19 40 20Q21 21 20 40Q19 21 0 20Q19 19 20 0"/></symbol>
 </svg>
 <header><nav class="wrap" aria-label="Main"><a class="brand" href="#top"><img width="43" height="43" src="icon.svg" alt="">Deckdrop</a>
-<a class="navlink" href="#workflow">How it works</a><a class="navlink" href="#faq">FAQ</a>
+<a class="navlink" href="#library">Smart Library</a><a class="navlink" href="#workflow">How it works</a><a class="navlink" href="#faq">FAQ</a>
 <a class="git" href="https://github.com/SpaceSpider05/Deckdrop">GitHub <span>↗</span></a></nav></header>
 <main>
 <section class="wrap hero">
 <div class="intro">
-<div class="eyebrow"><span class="light"></span> DJ tools for Windows</div>
-<h1>From playlist<br>to <em>DJ crate.</em></h1>
-<p>Turn playlists into a queue of YouTube matches. Pick the right versions and save your tracks as MP3 or M4A.</p>
+<div class="eyebrow"><span class="light"></span> Deckdrop 2.0 · Windows</div>
+<h1>Find your<br><em>next mix.</em></h1>
+<p>Scan your music for BPM and key. Preview the waveform, find compatible tracks and drag them into your next set.</p>
 <a class="cta" href="https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe"><svg aria-hidden="true"><use href="#download"/></svg>Download for Windows</a>
-<div class="meta">Windows 10 &amp; 11 · x64 · 80 MiB · No installer</div>
+<div class="meta">Windows 10 &amp; 11 · x64 · One EXE · No installer</div>
 <div class="counter" id="downloads" role="status" aria-live="polite" aria-atomic="true" title="GitHub release downloads across all versions, including repeat downloads">
 <strong id="total"></strong><span id="count-label">Checking downloads…</span>
 </div>
@@ -45,8 +45,18 @@
 <div><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#fd526b"/><path fill="white" d="M12 9l12-3v15c0 4-7 4-7 1 0-2 2-3 5-3V11l-8 2v11c0 4-7 4-7 1 0-2 2-3 5-3z"/></svg>Apple Music</div>
 <div><svg viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="5" width="34" height="23" rx="7" fill="#ff3737"/><path d="M15 11v11l10-5.5z" fill="white"/></svg>YouTube</div>
 </div>
+<section class="wrap feature" id="library">
+<div class="eyebrow">New in 2.0 · Smart DJ Library</div>
+<h2>Your music, ready to mix.</h2>
+<p>Add a folder and analyze your tracks offline. Deckdrop leaves the originals in place.</p>
+<a href="library.png" class="preview"><img width="1770" height="1170" loading="lazy" src="library.png" alt="Smart Library with a draggable waveform, BPM and Camelot key columns, a playlist and Mix Next recommendations"></a>
+<div class="features">
+<article><h3>01 &nbsp; Read the track</h3><p>See estimated BPM and Camelot keys. Click or drag across the waveform to audition a break or check the intro.</p></article>
+<article><h3>02 &nbsp; Find a transition</h3><p>Browse automatic tempo and energy groups. Mix Next suggests tracks with compatible keys within 6% of the selected tempo.</p></article>
+<article><h3>03 &nbsp; Build a playlist</h3><p>Drag tracks onto a named playlist. Rearrange the play order, listen back and pick up where you left off next time.</p></article>
+</div></section>
 <section class="wrap workflow" id="workflow">
-<div><div class="eyebrow">How it works</div><h2>Prep your set.</h2>
+<div><div class="eyebrow">Downloader · How it works</div><h2>Grow your crate.</h2>
 <ol><li><h3>Paste a link</h3><p>Start with a Spotify playlist, a track or album from Spotify or Apple Music, or a YouTube link. You can also search by title.</p></li>
 <li><h3>Check the mix</h3><p>Review the suggested YouTube matches. Compare durations and listen on YouTube to check the edit before saving.</p></li>
 <li><h3>Save your tracks</h3><p>Choose MP3 or M4A and a folder. Save individual tracks or queue up to three downloads at a time.</p></li></ol>
@@ -56,6 +66,8 @@
 <section class="wrap faq" id="faq">
 <div><div class="eyebrow">FAQ</div><h2>Good to know.</h2></div>
 <div class="questions">
+<details><summary>Can I use my existing music offline?</summary><p>Yes. Select Add folder in Library to scan MP3, WAV, FLAC, M4A, AAC, OGG and Opus files. Analysis runs locally. Playback depends on your Windows audio codecs. The Downloader tab needs internet access.</p></details>
+<details><summary>Can I correct the BPM or key?</summary><p>Yes. Select ••• on a track to edit its tempo and Camelot key. Mix Next uses your changes. The energy score is based on loudness, so listen to the track before deciding where it fits.</p></details>
 <details><summary>What does the download counter measure?</summary><p>It adds up downloads of the Deckdrop EXE and Windows ZIP files across <a href="https://github.com/SpaceSpider05/Deckdrop/releases">GitHub releases</a>. Repeat downloads and tests count too, so the total can exceed the number of people using the app. This page checks GitHub every two minutes while open and visible.</p></details>
 <details><summary>How do I run Deckdrop?</summary><p>Save Deckdrop.exe in a writable folder and double-click it. The first launch unpacks about 173 MiB of tools into your Windows user profile. The EXE is unsigned. You can check its SHA-256 against the <a href="https://github.com/SpaceSpider05/Deckdrop/releases/latest">release notes</a>.</p></details>
 <details><summary>Which computers are supported?</summary><p>Deckdrop targets 64-bit Windows 10 (1809 or newer) and Windows 11. It uses WebView2 when available and can open in your default browser. Searches and downloads need internet access.</p></details>

@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
+mod analysis;
 mod browser;
+mod library;
 mod music;
 mod portable;
 use serde_json::{Value, json};
@@ -117,6 +119,12 @@ fn html() -> String {
     include_str!("../index.html").replace(
         r#"<link rel="stylesheet" href="desktop.css">"#,
         concat!("<style>", include_str!("../desktop.css"), "</style>"),
+    ) + concat!(
+        "<style>",
+        include_str!("../library.css"),
+        "</style><script>",
+        include_str!("../library.js"),
+        "</script>"
     )
 }
 fn handle_ipc(body: &str) -> Option<IpcResponse> {
@@ -147,7 +155,10 @@ fn handle_ipc(body: &str) -> Option<IpcResponse> {
                 result: result.map_err(|error| error.to_string()),
             })
         }
-        Some(route @ ("resolve" | "match" | "folder" | "save" | "paste")) => {
+        Some(
+            route @ ("resolve" | "match" | "folder" | "save" | "paste" | "libscan" | "libstore"
+            | "libaudio" | "libanalyze"),
+        ) => {
             let key = key?;
             Some(IpcResponse {
                 key,

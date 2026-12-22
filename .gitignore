@@ -5,6 +5,8 @@
 !/src/
 !/index.html
 !/desktop.css
+!/library.css
+!/library.js
 !/package.json
 !/package-lock.json
 !/Setup.cmd
@@ -14,6 +16,7 @@
 !/Start Deckdrop.cmd
 /docs/*
 !/docs/deckdrop.png
+!/docs/library.png
 /src/*
 !/src/*.rs
 

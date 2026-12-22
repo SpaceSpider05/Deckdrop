@@ -159,7 +159,7 @@ fn resolve(q: &str) -> Result<Value> {
         _ => Err("Use a Spotify, Apple Music or YouTube link.".into()),
     }
 }
-fn folder(s: &str) -> Result<PathBuf> {
+pub fn folder(s: &str) -> Result<PathBuf> {
     let s = s.trim();
     if s.is_empty()
         || s.len() > 240
@@ -249,6 +249,7 @@ fn save(b: &Value) -> Result<Value> {
 pub fn request(route: &str, b: &Value) -> Result<Value> {
     let q = b["q"].as_str().unwrap_or("").trim();
     match route {
+        "libscan" | "libstore" | "libaudio" | "libanalyze" => super::library::request(route, b),
         "paste" => {
             let mut cmd = Command::new("powershell.exe");
             cmd.args([

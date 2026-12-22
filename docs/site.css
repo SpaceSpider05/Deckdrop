@@ -43,6 +43,12 @@ p{color:#b7b6c0;margin:0;font-size:17px;line-height:1.6}
 .platforms{justify-content:space-evenly;gap:30px;padding:34px 0;border-block:1px solid var(--line)}
 .platforms .eyebrow{color:#9998a3}.platforms div{gap:9px;font-size:21px;letter-spacing:-.8px;font-weight:650}.platforms svg{width:32px;height:32px}
 .workflow,.faq{padding:110px 0;display:grid;grid-template-columns:38% 55%;gap:7%;align-items:center}
+.feature{padding:95px 0 78px;border-bottom:1px solid var(--line);text-align:center}
+.feature .eyebrow{justify-content:center}.feature p{margin:16px auto 0}
+.feature .preview{display:block;width:min(980px,100%);margin:46px auto}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;text-align:left}
+.features h3{color:var(--lime)}.features p{margin:10px 0;font-size:16px}
+@media(max-width:740px){.features{display:block}.features article{margin-top:26px}.feature{padding:54px 0}.feature .preview{margin:30px auto}.navlink[href="#workflow"]{display:none}}
 h2{font-size:clamp(37px,4vw,60px);line-height:1.06;letter-spacing:-.06em;margin:14px 0 0}
 ol{list-style:none;padding:0;counter-reset:step;margin:37px 0 0}
 li{position:relative;padding-left:54px;counter-increment:step;margin-top:24px}

@@ -123,6 +123,7 @@ async function saveOne(t,format){
  try{await api('save',{id:t.id,name:t.artist+' - '+t.title,format,folder:destination});t.done=true;past.unshift({folder:destination,title:t.title,artist:t.artist,id:t.id,duration:t.duration,format:format.toUpperCase()})}
  catch(e){t.error=e.message}
  t.saving=false;inFlight--;pump();render()
+ if(t.done)window.dispatchEvent(new Event('deckdrop:saved'))
 }
 $('all').onclick=()=>save(items.filter(t=>!t.done&&(t.id||!t.error)))
 $('clear').onclick=()=>{items=[];render()}
