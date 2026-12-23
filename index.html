@@ -16,12 +16,12 @@ header .folder-control{display:flex;align-items:center;gap:8px;color:var(--muted
 </style><link rel="stylesheet" href="desktop.css">
 <header><div class=brand><div class=logo><i></i><i></i><i></i><i></i></div>Deckdrop</div><div class=folder-control><label for=folderName>Music folder</label><input id=folderName maxlength=80 aria-label="Music folder name"></div><button id=folder><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width="1.7"><path d="M3 6q0-2 2-2h5l3 3h7q1 0 1 2v9q0 2-2 2H5q-2 0-2-2zM3 10h18"/></svg>Open folder</button></header>
 <main><section class=hero><div class=record></div><h1>Build your crate<span style="color:var(--lime)">.</span></h1>
-<p>Paste a track, album or Spotify playlist link to find audio on YouTube.</p>
-<form><svg viewBox="0 0 24 24" stroke="#aaa6b8" fill=none stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Music link or song title" required id=q placeholder="Paste a link or search by song title" maxlength=1499><button type=button id=paste>Paste</button><button class=green id=find>Find tracks</button></form>
+<p>Paste one or more music links, or search by song title.</p>
+<form><svg viewBox="0 0 24 24" stroke="#aaa6b8" fill=none stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Music link or song title" required id=q placeholder="Paste a link or search by song title" maxlength=7600><button type=button id=paste>Paste</button><button class=green id=find>Find tracks</button></form>
 <div class=sources><b>Spotify</b><b>Apple Music</b><b>YouTube</b></div></section>
 <div role=status id=msg></div><div id=choices></div>
 <nav><button id=queue></button><button id=historyTab></button><input type=search id=filter placeholder="Filter by track or artist" aria-label="Filter tracks"></nav>
-<div class=line id=actions><span id=statusText></span><button id=clear>Clear queue</button><select id=fmt aria-label="Audio format"><option value=mp3>MP3</option><option value=m4a>M4A</option></select><button class=green id=all>↓ Download all</button></div>
+<div class=line id=actions><span id=statusText></span><button id=clear>Clear queue</button><select id=fmt aria-label="Audio format"><option value=mp3>MP3</option><option value=m4a>M4A</option></select><button id=pauseBatch title="Hold queued downloads and retries while active transfers finish" hidden>Pause queue</button><button class=green id=all>↓ Download all</button></div>
 <div id=progress hidden><div></div></div><div id=rows></div><footer>Only download music you have permission to save.</footer></main>
 <script>
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{let n=document.createElement(tag);n.textContent=text||'';n.className=cls||'';return n}
@@ -44,6 +44,8 @@ async function api(route,data={}){
  }
  if(!r.ok)throw Error(v.error);return v
 }
+const libraryVideos=new Set()
+function known(t){return t.id&&libraryVideos.has(t.id)}
 function add(list){
  for(const t of list)if(!items.some(x=>t.id?x.id===t.id:x.title===t.title&&x.artist===t.artist))items.push(t)
  $('filter').value='';historyMode=false;$('choices').replaceChildren();$('q').value='';render();match()
@@ -73,6 +75,7 @@ function row(t,choice=false){
  for(let v of t.options)s.add(new Option(v.title+' · '+v.artist+' '+time(v.duration),v.id))
  s.value=t.id;s.disabled=running;s.onchange=()=>{t.id=s.value;t.error='';t.done=false;render()};info.append(s)
  }
+ if(known(t)&&!t.done&&!historyMode)info.append(el('p','In library · skipped by Download all','ok'))
  if(t.error)info.append(el('p',t.error,'err'))
  if(t.id){let a=el('a','YouTube ↗');a.href='https://www.youtube.com/watch?v='+t.id;a.target='_blank';a.rel='noopener';r.append(a)}
  if(choice)r.append(btn('+ Add',()=>add([t])))
@@ -90,11 +93,13 @@ function render(){
  $('queue').innerHTML='Queue <small>'+items.length+'</small>';$('historyTab').innerHTML='Downloads <small>'+past.length+'</small>'
  $('queue').className=historyMode?'':'on';$('historyTab').className=historyMode?'on':''
  $('actions').hidden=historyMode;$('clear').hidden=!items.length;$('clear').disabled=$('fmt').disabled=running
- let ready=items.filter(t=>t.id&&!t.done).length
+ let ready=items.filter(t=>t.id&&!t.done&&!known(t)).length
  const pending=items.filter(t=>!t.id&&!t.error).length
- $('statusText').textContent=items.length?[items.filter(t=>t.done).length+'/'+items.length+' saved',pending&&pending+' matching',running?inFlight+' downloading':ready+' ready'].filter(Boolean).join(' · '):''
+ $('statusText').textContent=items.length?[items.filter(t=>t.done).length+'/'+items.length+' saved',pending&&pending+' matching',running?(paused?'Queue paused · '+inFlight+' active':inFlight+' downloading'):ready+' ready'].filter(Boolean).join(' · '):''
+ $('pauseBatch').hidden=!running||(!batch.length&&!paused)
+ $('pauseBatch').textContent=paused?'Resume':'Pause queue'
  $('all').disabled=running||!(ready+pending)
- $('all').textContent=running?'Downloading…':'↓ Download all'
+ $('all').textContent=running?(paused?'Paused':'Downloading…'):'↓ Download all'
  $('folderName').disabled=running;const bar=$('progress');bar.hidden=!items.length||historyMode;bar.firstChild.style.width=100*items.filter(t=>t.done).length/(items.length||1)+'%';const term=$('filter').value.toLowerCase().trim(),list=(historyMode?past:items).filter(t=>(t.artist+' '+t.title).toLowerCase().includes(term)),rows=$('rows');rows.replaceChildren()
  if(!list.length&&term){rows.append(el('p','No tracks match this filter.'));return}if(!list.length){
  let box=el('div','','empty'),wave=el('div','','wave')
@@ -102,15 +107,18 @@ function render(){
  box.append(wave,el('strong',historyMode?'No downloads yet':'Your queue is empty'),el('p',historyMode?'Saved tracks will appear here.':'Paste a link above or search for a song by name.'));rows.append(box)
  }else list.forEach(t=>rows.append(row(t)))
 }
-let batch=[],inFlight=0
+let batch=[],inFlight=0,paused=false,bulk=false
+$('pauseBatch').onclick=()=>{paused=!paused;pump();render()}
 function save(list){
  if(running)return
- running=true;batch=list;pump();render()
+ paused=false;bulk=list.length>1||list[0]?.id==null;running=true;batch=list;pump();render()
 }
 function pump(){
  if(!running)return
+ if(bulk)batch=batch.filter(t=>!known(t))
  batch=batch.filter(t=>t.id||!t.error)
- while(inFlight<3){
+ if(paused&&(batch.length||inFlight))return
+ while(!paused&&inFlight<3){
  const index=batch.findIndex(t=>t.id)
  if(index<0)break
  const [t]=batch.splice(index,1)
@@ -120,12 +128,20 @@ function pump(){
 }
 async function saveOne(t,format){
  t.saving=true;t.error=''
- try{await api('save',{id:t.id,name:t.artist+' - '+t.title,format,folder:destination});t.done=true;past.unshift({folder:destination,title:t.title,artist:t.artist,id:t.id,duration:t.duration,format:format.toUpperCase()})}
+ try{
+ for(let attempt=0;;attempt++){
+ try{await api('save',{id:t.id,name:t.artist+' - '+t.title,format,folder:destination});break}
+ catch(e){if(attempt>=2)throw e
+ t.error='Retry '+(attempt+1)+' of 2';render()
+ await new Promise(r=>setTimeout(r,1500*(attempt+1)))
+ while(paused)await new Promise(r=>setTimeout(r,300))
+ }}
+ t.error='';t.done=true;libraryVideos.add(t.id);past.unshift({folder:destination,title:t.title,artist:t.artist,id:t.id,duration:t.duration,format:format.toUpperCase()})}
  catch(e){t.error=e.message}
  t.saving=false;inFlight--;pump();render()
  if(t.done)window.dispatchEvent(new Event('deckdrop:saved'))
 }
-$('all').onclick=()=>save(items.filter(t=>!t.done&&(t.id||!t.error)))
+$('all').onclick=()=>save(items.filter(t=>!t.done&&!known(t)&&(t.id||!t.error)))
 $('clear').onclick=()=>{items=[];render()}
 $('folderName').value=destination;$('folderName').onchange=folderName
 $('folder').onclick=()=>{if(folderName())api('folder',{name:destination}).catch(e=>$('msg').textContent=e.message)}
@@ -133,14 +149,25 @@ $('queue').onclick=()=>{historyMode=false;render()}
 $('historyTab').onclick=()=>{historyMode=true;render()}
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault();$('find').disabled=true;$('msg').textContent='Searching…';let c=$('choices');c.replaceChildren()
- try{let v=await api('resolve',{q:$('q').value});$('msg').textContent=''
+ const input=$('q').value.trim(),links=[...new Set(input.split(/\s+/))]
+ if(links.length>1&&links.every(x=>/^https?:\/\//i.test(x))){
+ const failures=[]
+ for(const [i,q] of links.entries()){
+ $('msg').textContent='Finding tracks · '+(i+1)+' / '+links.length
+ try{const v=await api('resolve',{q});add(v.tracks)}catch(e){failures.push(q);$('msg').title=e.message}
+ }
+ $('q').value=failures.join(' ');$('msg').textContent=(links.length-failures.length)+' links loaded'+(failures.length?' · '+failures.length+' left to retry':'')
+ $('find').disabled=false;return
+ }
+ try{let v=await api('resolve',{q:input});$('msg').textContent=''
  if(v.choices){c.append(btn('Close results',()=>c.replaceChildren()));v.choices.forEach(t=>c.append(row(t,true)))}
  else add(v.tracks)
  }catch(e){$('msg').textContent=e.message}
  $('find').disabled=false
 }
 
-$('paste').onclick=async()=>{try{$('q').value=desktop?await api('paste'):(await navigator.clipboard.readText()).trim();$('q').focus()}catch{$('q').focus();$('msg').textContent='Press Ctrl + V to paste your link.'}}
+$('q').onpaste=e=>{const s=e.clipboardData.getData('text');if(/[\r\n]/.test(s)){e.preventDefault();$('q').value=s.trim().replace(/\s+/g,' ')}}
+$('paste').onclick=async()=>{try{$('q').value=(desktop?await api('paste'):await navigator.clipboard.readText()).trim().replace(/\s+/g,' ');$('q').focus()}catch{$('q').focus();$('msg').textContent='Press Ctrl + V to paste your link.'}}
 $('filter').oninput=render
 if(desktop){
  document.addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();api('watch',{id:new URL(a.href).searchParams.get('v')})}})

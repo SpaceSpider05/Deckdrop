@@ -75,3 +75,33 @@ header{gap:15px}.brand{margin-right:10px}.modes{margin-right:auto;display:flex;g
 .updateActions{justify-content:flex-end;margin-top:25px;flex-wrap:wrap}
 #installProgress{width:100%;accent-color:var(--lime)}
 @media(max-width:1050px){header{flex-wrap:wrap;height:auto;min-height:78px;padding:12px 0}.folder-control input{width:114px}}
+
+
+body[data-theme="1"]{--lime:#53f1db;background:#081820}
+body[data-theme="2"]{--lime:#ffb46d;background:#201314}
+[data-theme="1"] #deck{background:linear-gradient(118deg,#144452,#102530);border-color:#356575}
+[data-theme="2"] #deck{background:linear-gradient(118deg,#522724,#301b21);border-color:#704037}
+.library>.libtop{flex-wrap:wrap}
+#builder{background:var(--lime);color:#16161a}
+#editor{max-height:90vh;overflow:auto}
+#controls label{display:grid;gap:6px;color:var(--soft);font-size:13px}
+#controls input,#controls select{width:100%;color:white;padding:10px;border-radius:9px;background:#121218;border:1px solid #403a50}
+#controls input[type=color]{height:40px;padding:4px}
+#controls .green{color:#101015}
+.suggestions button{display:flex;text-align:left;align-items:center;gap:10px;margin-top:6px;width:100%}
+.suggestions img{width:46px;border-radius:6px}
+#artwork{background-size:cover}
+#artwork.spinning .record{animation:spinDisc 5s linear infinite}
+@keyframes spinDisc{to{rotate:360deg}}
+#spectrum{position:absolute;inset:auto 0 0;width:100%;pointer-events:none;filter:drop-shadow(0 2px 3px black)}
+#cues{display:flex;gap:4px;margin-left:auto}
+#cues button,#mini{width:auto;padding:0 10px;border-radius:8px;color:#ddd6ec;background:#ffffff0c;font-size:12px}
+#cues button{border-bottom:2px solid #61eed4}
+#cues button:nth-child(2){border-color:var(--lime)}
+#cues button:nth-child(3){border-color:#ffae68}
+#cues button:last-child{border-color:#fc8ddb}
+.mini header,.mini .workspace,.mini .library>.libtop,.mini .libfoot,.mini #notice{display:none}
+.mini .library{max-width:890px;margin:5vh auto}
+.mini #mini{background:var(--lime);color:#141418}
+@media(max-width:1020px){.transport{flex-wrap:wrap}#volLabel{display:none}#vol{width:68px}#cues button,#mini{padding:0 6px}.library>.libtop{gap:6px}.libtop button{padding:9px}.library>.libtop h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){#artwork.spinning .record{animation:none}}

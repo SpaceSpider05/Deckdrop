@@ -254,6 +254,7 @@ fn save(b: &Value) -> Result<Value> {
             "--audio-quality",
             "0",
             "--embed-metadata",
+            "--embed-thumbnail",
             "--",
             &format!("https://www.youtube.com/watch?v={id}"),
         ]);
@@ -267,7 +268,15 @@ fn save(b: &Value) -> Result<Value> {
 pub fn request(route: &str, b: &Value) -> Result<Value> {
     let q = b["q"].as_str().unwrap_or("").trim();
     match route {
-        "libscan" | "libstore" | "libaudio" | "libanalyze" => super::library::request(route, b),
+        "libcover" | "libexport" | "libscan" | "libstore" | "libaudio" | "libanalyze" => {
+            super::library::request(route, b)
+        }
+        "libtags" if !q.is_empty() => {
+            let mut url = Url::parse("https://itunes.apple.com/search?entity=song&limit=5")?;
+            url.query_pairs_mut().append_pair("term", q);
+            let data: Value = serde_json::from_str(&get(url.to_string())?)?;
+            Ok(data["results"].clone())
+        }
         "paste" => {
             let mut cmd = Command::new("powershell.exe");
             cmd.args([
@@ -277,7 +286,7 @@ pub fn request(route: &str, b: &Value) -> Result<Value> {
                 "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Get-Clipboard -Raw",
             ]);
             Ok(json!(
-                run(cmd)?.trim().chars().take(1499).collect::<String>()
+                run(cmd)?.trim().chars().take(7600).collect::<String>()
             ))
         }
         "resolve" if !q.is_empty() => resolve(q),

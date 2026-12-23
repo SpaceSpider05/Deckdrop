@@ -80,7 +80,7 @@ fn scan(dir: &Path, depth: usize, files: &mut HashMap<String, PathBuf>, rows: &m
             &name
         };
         let (artist, title) = clean.split_once(" - ").unwrap_or(("", clean));
-        rows.push(json!({"id":id,"title":title,"artist":artist,"folder":dir.file_name().unwrap_or_default().to_string_lossy(),"ext":ext,"size":meta.len(),"stamp":stamp.to_string()}));
+        rows.push(json!({"video":name.strip_suffix(']').and_then(|s|s.rsplit_once(" [")).map(|(_,v)|v).filter(|s|s.len()==11),"id":id,"title":title,"artist":artist,"folder":dir.file_name().unwrap_or_default().to_string_lossy(),"ext":ext,"size":meta.len(),"stamp":stamp.to_string()}));
         files.insert(id, p);
     }
 }
@@ -95,6 +95,43 @@ fn pick() -> Result<Option<String>> {
 }
 pub fn request(route: &str, b: &Value) -> Result<Value> {
     match route {
+        "libexport" => export(b),
+        "libcover" => {
+            let id = b["id"].as_str().ok_or("Missing track")?;
+            if !FILES.lock().unwrap().contains_key(id) {
+                return Err("Missing track".into());
+            }
+            let path = home()?.join(format!("{id}.jpg"));
+            if let Some(raw) = b["url"].as_str() {
+                let url = url::Url::parse(raw)?;
+                if url.scheme() != "https"
+                    || !url.host_str().is_some_and(|h| h.ends_with(".mzstatic.com"))
+                {
+                    return Err("Invalid cover URL".into());
+                }
+                let out = Command::new("curl.exe")
+                    .creation_flags(0x08000000)
+                    .args([
+                        "-q",
+                        "-fsS",
+                        "--max-time",
+                        "12",
+                        "--max-filesize",
+                        "500000",
+                        "--",
+                        url.as_str(),
+                    ])
+                    .output()?;
+                if !out.status.success() || !out.stdout.starts_with(&[0xff, 0xd8]) {
+                    return Err("Cover unavailable".into());
+                }
+                fs::write(&path, out.stdout)?;
+            }
+            Ok(json!(format!(
+                "data:image/jpeg;base64,{}",
+                STANDARD.encode(fs::read(path)?)
+            )))
+        }
         "libscan" => {
             let picked = if b["pick"] == true { pick()? } else { None };
             let _lock = STATE.lock().unwrap();
@@ -152,7 +189,7 @@ pub fn request(route: &str, b: &Value) -> Result<Value> {
             let meta = fs::metadata(&path)?;
             let cache = format!(
                 "{}.json",
-                hash(&format!("2-{id}-{}-{:?}", meta.len(), meta.modified()?))
+                hash(&format!("3b-{id}-{}-{:?}", meta.len(), meta.modified()?))
             );
             if let Some(v) = read(&cache) {
                 return Ok(v);
@@ -163,5 +200,144 @@ pub fn request(route: &str, b: &Value) -> Result<Value> {
             Ok(v)
         }
         _ => Err("Unknown library action".into()),
+    }
+}
+
+fn xml(s: &str) -> String {
+    s.chars()
+        .filter(|c| !c.is_control())
+        .collect::<String>()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+fn label(s: &str) -> String {
+    let safe: String = s
+        .chars()
+        .filter(|c| c.is_alphanumeric() || " -_".contains(*c))
+        .take(42)
+        .collect();
+    if safe.trim().is_empty() {
+        "Unknown".into()
+    } else {
+        safe.trim().into()
+    }
+}
+fn block(key: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    [key.as_slice(), &(data.len() as u32).to_be_bytes(), data].concat()
+}
+fn wide(s: &str) -> Vec<u8> {
+    s.encode_utf16().flat_map(u16::to_be_bytes).collect()
+}
+fn export(b: &Value) -> Result<Value> {
+    let rows = b["tracks"]
+        .as_array()
+        .filter(|a| !a.is_empty())
+        .ok_or("Select tracks first")?;
+    let paths = {
+        let files = FILES.lock().unwrap();
+        rows.iter()
+            .map(|t| {
+                files
+                    .get(t["id"].as_str().unwrap_or(""))
+                    .cloned()
+                    .ok_or("Rescan missing tracks")
+            })
+            .collect::<std::result::Result<Vec<_>, _>>()?
+    };
+    let root = super::portable::music_base().join("Exports");
+    fs::create_dir_all(&root)?;
+    let dir = root.join(format!(
+        "Set-{}",
+        std::time::SystemTime::now()
+            .duration_since(UNIX_EPOCH)?
+            .as_millis()
+    ));
+    fs::create_dir(&dir)?;
+    let name = label(b["name"].as_str().unwrap_or("Set"));
+    let n = rows.len();
+    let mut doc = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<DJ_PLAYLISTS Version="1.0.0"><PRODUCT Name="Deckdrop" Version="{}" Company="Deckdrop"/><COLLECTION Entries="{n}">"#,
+        env!("CARGO_PKG_VERSION")
+    );
+    let mut refs = String::new();
+    let mut m3u = String::from("#EXTM3U\n");
+    let mut crates: HashMap<String, Vec<u8>> = HashMap::new();
+    for (index, (t, p)) in rows.iter().zip(paths).enumerate() {
+        if !fs::symlink_metadata(&p)?.is_file() {
+            return Err("Rescan unavailable file".into());
+        }
+        let i = index + 1;
+        let field = |k: &str| xml(t[k].as_str().unwrap_or(""));
+        let path = p.to_string_lossy();
+        if let Some(by @ ("artist" | "genre" | "range")) = b["by"].as_str() {
+            let sub = dir.join(format!("By {} - {}", by, label(&field(by))));
+            fs::create_dir_all(&sub)?;
+            let mut dest = fs::File::create_new(sub.join(format!(
+                "{i:04} - {}",
+                p.file_name().unwrap().to_string_lossy()
+            )))?;
+            std::io::copy(&mut fs::File::open(&p)?, &mut dest)?;
+            continue;
+        }
+        m3u.push_str(&format!("{path}\n"));
+        let normalized = path.replace('\\', "/");
+        if let Some((drive, rest)) = normalized
+            .split_once(":/")
+            .filter(|(d, _)| d.len() == 1 && d.as_bytes()[0].is_ascii_alphabetic())
+        {
+            let buf = crates
+                .entry(drive.to_owned())
+                .or_insert_with(|| block(b"vrsn", &wide("1.0/Serato ScratchLive Crate")));
+            buf.extend(block(b"otrk", &block(b"ptrk", &wide(rest))));
+        }
+        let uri = url::Url::from_file_path(&p)
+            .map_err(|_| "Invalid path")?
+            .to_string()
+            .replacen("file:///", "file://localhost/", 1);
+        doc.push_str(&format!(r#"<TRACK TrackID="{i}" Name="{}" Artist="{}" Genre="{}" Tonality="{}" TotalTime="{}" AverageBpm="{:.2}" Location="{}">"#,field("title"),field("artist"),field("genre"),field("key"),t["duration"].as_f64().unwrap_or_default().round(),t["bpm"].as_f64().unwrap_or_default(),xml(&uri)));
+        for cue in t["cues"].as_array().into_iter().flatten() {
+            if let Some(sec) = cue["seconds"].as_f64() {
+                doc.push_str(&format!(
+                    r#"<POSITION_MARK Name="{}" Type="0" Start="{sec:.3}" Num="-1"/>"#,
+                    xml(cue["name"].as_str().unwrap_or(""))
+                ))
+            }
+        }
+        doc.push_str("</TRACK>");
+        refs.push_str(&format!(r#"<TRACK Key="{i}"/>"#));
+    }
+    if b["by"].is_null() {
+        doc.push_str(&format!(r#"</COLLECTION><PLAYLISTS><NODE Type="0" Name="ROOT" Count="1"><NODE Name="{name}" Type="1" KeyType="0" Entries="{n}">{refs}</NODE></NODE></PLAYLISTS></DJ_PLAYLISTS>"#));
+        fs::write(dir.join(format!("DJ {name}.xml")), doc)?;
+        fs::write(dir.join(format!("DJ {name}.m3u8")), m3u)?;
+        for (drive, buf) in crates {
+            fs::write(dir.join(format!("DJ {name} - {drive}.crate")), buf)?
+        }
+    }
+    Ok(json!(dir))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crate_fields_use_big_endian_lengths_and_unicode() {
+        let path = wide("Aé");
+        assert_eq!(path, [0, 65, 0, 233]);
+        let entry = block(b"otrk", &block(b"ptrk", &path));
+        assert_eq!(&entry[..8], b"otrk\0\0\0\x0c");
+        assert_eq!(&entry[8..16], b"ptrk\0\0\0\x04");
+        assert_eq!(&entry[16..], path);
+    }
+
+    #[test]
+    fn export_escapes_names_and_keeps_folder_labels_local() {
+        assert_eq!(xml("A & \"B\" <C>"), "A &amp; &quot;B&quot; &lt;C&gt;");
+        assert_eq!(label("../../DJ:*"), "DJ");
+        assert_eq!(label("..."), "Unknown");
     }
 }

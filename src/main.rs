@@ -22,6 +22,7 @@ use tao::{
 use wry::{NewWindowResponse, WebView, WebViewBuilder, http::Request};
 
 enum UserEvent {
+    Mini(bool),
     IpcResponse(IpcResponse),
 }
 
@@ -73,6 +74,10 @@ fn start() -> Result<(), Box<dyn Error>> {
     let ipc_proxy = proxy.clone();
     let handler = move |request: Request<String>| {
         let body = request.body().to_owned();
+        if matches!(body.as_str(), "mini:on" | "mini:off") {
+            let _ = ipc_proxy.send_event(UserEvent::Mini(body == "mini:on"));
+            return;
+        }
         if body.starts_with("{\"route\":\"state\"") {
             handle_ipc(&body);
             return;
@@ -104,6 +109,7 @@ fn start() -> Result<(), Box<dyn Error>> {
         }
     };
 
+    let mut original = None;
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
 
@@ -116,6 +122,22 @@ fn start() -> Result<(), Box<dyn Error>> {
                     return;
                 }
                 *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(UserEvent::Mini(enabled)) => {
+                if enabled && original.is_none() {
+                    original = Some((window.inner_size(), window.is_maximized()));
+                    window.set_maximized(false);
+                    window.set_min_inner_size(Some(LogicalSize::new(660., 240.)));
+                    window.set_inner_size(LogicalSize::new(860., 255.));
+                    window.set_always_on_top(true);
+                } else if !enabled {
+                    if let Some((size, maximized)) = original.take() {
+                        window.set_always_on_top(false);
+                        window.set_min_inner_size(Some(LogicalSize::new(760., 600.)));
+                        window.set_inner_size(size);
+                        window.set_maximized(maximized);
+                    }
+                }
             }
             Event::UserEvent(UserEvent::IpcResponse(response)) => {
                 respond_to_webview(&webview, response);
@@ -181,7 +203,7 @@ fn handle_ipc(body: &str) -> Option<IpcResponse> {
         }
         Some(
             route @ ("resolve" | "match" | "folder" | "save" | "paste" | "libscan" | "libstore"
-            | "libaudio" | "libanalyze"),
+            | "libcover" | "libexport" | "libtags" | "libaudio" | "libanalyze"),
         ) => {
             let key = key?;
             Some(IpcResponse {

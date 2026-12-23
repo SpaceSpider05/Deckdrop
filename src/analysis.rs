@@ -179,10 +179,25 @@ fn measure(mut input: impl Read) -> io::Result<Value> {
         .chunks(env.len().div_ceil(720))
         .map(|c| (255. * (c.iter().copied().fold(0., f32::max) / peak).sqrt()) as u8)
         .collect();
+    // Estimate the beat grid phase from positive RMS changes at 100 Hz.
+    let bpm = tempo(&env);
+    let mut offset = 0.;
+    if let Some(rate) = bpm {
+        let period = 6000.0 / rate as f64;
+        let mut bins = [0f64; 48];
+        for (i, w) in env.windows(2).enumerate() {
+            let phase = (((i + 1) as f64 / period).fract() * 48.).floor() as usize;
+            bins[phase] += (w[1] - w[0]).max(0.) as f64;
+        }
+        let best = (0..48)
+            .max_by(|a, b| bins[*a].total_cmp(&bins[*b]))
+            .unwrap();
+        offset = period * best as f64 / 4800.;
+    }
     let db = 10. * (energy / samples as f64).max(1e-10).log10();
     let level = ((db + 36.) / 3.).round().clamp(1., 10.) as u8;
     Ok(
-        json!({"bpm":tempo(&env),"key":key(chroma),"energy":level,"wave":wave,"duration":samples as f64/RATE as f64}),
+        json!({"offset":offset,"bpm":bpm,"key":key(chroma),"energy":level,"wave":wave,"duration":samples as f64/RATE as f64}),
     )
 }
 pub fn analyze(path: &Path) -> Result<Value, Box<dyn std::error::Error>> {
@@ -199,13 +214,37 @@ pub fn analyze(path: &Path) -> Result<Value, Box<dyn std::error::Error>> {
         .arg(path)
         .args(["-vn", "-ac", "1", "-ar", "12000", "-f", "s16le", "pipe:1"])
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .args(["-f", "ffmetadata", "pipe:2"])
+        .stderr(Stdio::piped())
         .spawn()?;
+    let tags = child.stderr.take().unwrap();
+    let meta = std::thread::spawn(move || {
+        let mut bytes = vec![];
+        let mut reader = tags.take(256 * 1024);
+        let _ = reader.read_to_end(&mut bytes);
+        let _ = io::copy(&mut reader.into_inner(), &mut io::sink());
+        bytes
+    });
     let result = measure(child.stdout.take().unwrap());
     if !child.wait()?.success() {
         return Err("Could not decode this file".into());
     }
-    Ok(result?)
+    let mut data = result?;
+    let bytes = meta.join().unwrap_or_default();
+    for line in String::from_utf8_lossy(&bytes).lines() {
+        if line.starts_with('[') {
+            break;
+        }
+        if let Some((field, value)) = line.split_once('=') {
+            let key = field.to_ascii_lowercase();
+            if matches!(key.as_str(), "genre" | "album" | "artist" | "title")
+                && !value.trim().is_empty()
+            {
+                data[key] = json!(value.chars().take(250).collect::<String>());
+            }
+        }
+    }
+    Ok(data)
 }
 #[cfg(test)]
 mod tests {
@@ -229,6 +268,11 @@ mod tests {
         }
         let v = measure(&pcm[..]).unwrap();
         assert_eq!(v["key"], "8B");
+        assert!(
+            v["offset"]
+                .as_f64()
+                .is_some_and(|s| (0.0..0.51).contains(&s))
+        );
         assert!((v["bpm"].as_f64().unwrap() - 120.).abs() < 1.);
     }
 }

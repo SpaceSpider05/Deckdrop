@@ -2,14 +2,14 @@
 const downloadView=document.querySelector('main')
 const library=el('main','','library')
 library.innerHTML=`
-<div class="libtop"><h1>Smart library</h1><span id="scanState" role="status"></span><button id="rescan">↻ Rescan</button><button id="pick" class="green">＋ Add folder</button></div>
+<div class="libtop"><h1>DJ studio</h1><span id="scanState" role="status"></span><button id="studio">Tools</button><button id="export">Export</button><button id="rescan">↻ Rescan</button><button id="pick" >＋ Add folder</button><button class="green" id="builder">✦ Build set</button></div>
 <div id="notice" role="status"></div>
 <section id="deck">
-<div id="artwork"><div class="record"></div></div>
+<div id="artwork"><div class="record"></div><canvas id="spectrum" width="160" height="48"></canvas></div>
 <div class="player">
 <div class="trackline"><div><h2 id="trackName">Your next set starts here</h2><span id="byline">Add a folder or download a track to get started.</span></div><div id="stats"></div></div>
 <canvas id="timeline" role="slider" tabindex="0" aria-label="Seek through track" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
-<div class="transport"><button id="previous" aria-label="Previous track">❮</button><button id="toggle" class="green" aria-label="Play or pause">▶</button><button id="next" aria-label="Next track">❯</button><span id="elapsed"></span><span id="volLabel">Volume</span><input id="vol" aria-label="Volume" type="range" min="0" max="100" value="75"></div>
+<div class="transport"><button id="previous" aria-label="Previous track">❮</button><button id="toggle" class="green" aria-label="Play or pause">▶</button><button id="next" aria-label="Next track">❯</button><span id="elapsed"></span><div id="cues"></div><button id="mini" title="Toggle mini player (M)">Mini</button><span id="volLabel">Volume</span><input id="vol" aria-label="Volume" type="range" min="0" max="100" value="75"></div>
 </div></section>
 <div class="workspace">
 <aside><div class="libcap">Collection</div><div id="groups"></div>
@@ -66,6 +66,9 @@ async function scan(extra={}){
  lastFolder=destination
  const data=await api('libscan',{folder:lastFolder,...extra})
  if(!tracks.length&&!playlist&&data.sets)sets=data.sets
+ applyTheme();libraryVideos.clear()
+ data.tracks.forEach(t=>{if(t.video)libraryVideos.add(t.video)})
+ render()
  $('folderList').replaceChildren(el('p',lastFolder==='Music'?'Music':'Music · '+lastFolder))
  data.folders.forEach((s,i)=>{
  const b=btn('×  '+s,()=>{if(confirm('Stop scanning '+s+'? Your files will stay in place.'))scan({forget:i})})
@@ -73,6 +76,7 @@ async function scan(extra={}){
  })
  const old=lookup
  tracks=data.tracks.map(t=>{
+ t.originalTitle=t.title;t.originalArtist=t.artist
  const prev=old.get(t.id)
  if(prev?.stamp===t.stamp&&prev.size===t.size&&prev.auto)t.auto=prev.auto
  return tune(t)
@@ -128,14 +132,14 @@ function side(){
  if(list)dropTarget(b,id=>addTo(list,id))
  $(parent).append(b)
  }
- for(const [name,fn] of Object.entries(categories))item('groups',name,tracks.filter(fn).length)
+ for(const [name,fn] of Object.entries(categories))item('groups',name,tracks.filter(t=>!sets.hidden?.includes(t.id)&&fn(t)).length)
  for(const l of sets.lists)item('lists',l.name,l.ids.filter(id=>lookup.has(id)).length,l)
 }
 function matches(){
  const node=$('matches');node.replaceChildren()
  if(!current?.key||!current.bpm){node.append(el('p','Select a track with a key and BPM.'));return}
  const k=current.key,n=parseInt(k)
- const near=tracks.filter(t=>t!==current&&t.key&&t.bpm&&Math.abs(t.bpm/current.bpm-1)<=.0600001).map(t=>{
+ const near=tracks.filter(t=>!sets.hidden?.includes(t.id)&&t!==current&&t.key&&t.bpm&&Math.abs(t.bpm/current.bpm-1)<=.0600001).map(t=>{
  const d=Math.abs(parseInt(t.key)-n)
  return {t,ok:d===0||((d===1||d===11)&&t.key.slice(-1)===k.slice(-1)),score:Math.abs(t.bpm-current.bpm)+(t.key===k?0:1)+Math.abs((t.energy||0)-(current.energy||0))*.25}
  }).filter(x=>x.ok).sort((a,b)=>a.score-b.score).slice(0,6)
@@ -148,8 +152,8 @@ function matches(){
 }
 function table(){
  const term=$('searchLib').value.trim().toLowerCase(),order=$('order').value
- const source=playlist?playlist.ids.map(id=>lookup.get(id)).filter(Boolean):tracks.filter(categories[group])
- shown=source.filter(t=>[t.title,t.artist,t.key,t.folder,t.ext].join(' ').toLowerCase().includes(term))
+ const source=playlist?playlist.ids.map(id=>lookup.get(id)).filter(Boolean):tracks.filter(t=>!sets.hidden?.includes(t.id)&&categories[group](t))
+ shown=source.filter(t=>[t.title,t.artist,t.key,t.genre,t.album,t.mood,t.folder,t.ext].join(' ').toLowerCase().includes(term))
  if(order!=='manual')shown.sort((a,b)=>{
  if(order==='energy')return (b.energy||0)-(a.energy||0)
  if(['bpm','duration'].includes(order))return (a[order]||Infinity)-(b[order]||Infinity)
@@ -235,15 +239,39 @@ function editTrack(t){
  const bpm=el('input');bpm.type='number';bpm.min=30;bpm.max=300;bpm.step=.1;bpm.value=t.bpm||''
  const key=el('select');key.add(new Option('Unknown',''))
  keys.forEach((k,i)=>key.add(new Option(k+' · '+notes[i],k)));key.value=t.key||''
- function apply(v){if(v)sets.edits[t.id]=v;else delete sets.edits[t.id];tune(t);close();saveSets();refresh()}
- const ok=btn('Save changes',()=>{if(bpm.reportValidity())apply({bpm:Number(bpm.value)||null,key:key.value||null})})
- ok.className='green';c.append(el('strong',t.title),el('span','Tempo in BPM'),bpm,el('span','Camelot key'),key,ok,btn('Restore estimates',()=>apply(null)))
+ const genre=field(c,"Genre",el("input"));genre.value=t.genre||"";genre.maxLength=60
+ const mood=field(c,"Mood training label",menu(["Auto",...moods]));mood.value=t.mood||"Auto"
+ function apply(v){if(v)sets.edits[t.id]=v;else {delete sets.edits[t.id];delete t.genre;delete t.mood;delete t.cover;t.title=t.originalTitle;t.artist=t.originalArtist}delete t.markers;tune(t);close();saveSets();refresh()}
+ const ok=btn('Save changes',()=>{if(bpm.reportValidity())apply({...sets.edits[t.id],genre:genre.value.trim(),mood:mood.selectedIndex?mood.value:null,bpm:Number(bpm.value)||null,key:key.value||null})})
+ ok.className='green';c.append(el('strong',t.title),el('span','Tempo in BPM'),bpm,el('span','Camelot key'),key,ok,btn('Restore original details',()=>apply(null)),btn('Find tags & cover on Apple Music',async()=>{
+ const box=el('div','','suggestions');c.append(box);box.textContent='Searching…'
+ try{
+ const found=await api('libtags',{q:t.artist+' '+t.title});box.textContent=found.length?'Select a match to save to your library.':'No results'
+ for(const x of found){
+ const b=btn(x.artistName+' · '+x.trackName+' / '+x.collectionName,async()=>{
+ let cover=false
+ if(x.artworkUrl100)try{t.image=await api('libcover',{id:t.id,url:x.artworkUrl100});cover=true}catch(e){fail(e)}
+ apply({...sets.edits[t.id],title:x.trackName,artist:x.artistName,genre:x.primaryGenreName,album:x.collectionName,cover})
+ })
+ if(x.artworkUrl100){const img=el('img');img.src=x.artworkUrl100;b.prepend(img)}
+ box.append(b)
+ }
+ }catch(e){box.textContent=e.message}
+ }))
 }
 
 function player(){
  $('trackName').textContent=current?.title||'Your next set starts here'
- $('byline').textContent=current?(current.artist||current.folder)+'  ·  '+current.ext.toUpperCase():'Add a folder or download a track to get started.'
+ $('byline').textContent=current?(current.artist||current.folder)+(current.genre?' · '+current.genre:'')+'  ·  '+current.ext.toUpperCase():'Add a folder or download a track to get started.'
  $('stats').replaceChildren()
+ const art=current
+ if(art?.cover&&!art.image&&!art.coverPending){
+ art.coverPending=true
+ api('libcover',{id:art.id}).then(img=>{art.image=img;if(art===current)player()}).catch(fail)
+ }
+ $('artwork').style.backgroundImage=art?.cover&&art.image?'url('+JSON.stringify(art.image)+')':''
+ $('cues').replaceChildren()
+ cues(current).forEach(({name,seconds},i)=>{const b=btn(name,()=>jump(i));b.title=clock(seconds);$('cues').append(b)})
  for(const id of ['toggle','next','previous'])$(id).disabled=!current
  if(current){
  const t=current
@@ -263,12 +291,21 @@ function draw(){
  const frac=duration?position/duration:0
  $('elapsed').textContent=clock(position)+' / '+clock(duration)
  canvas.setAttribute('aria-valuenow',String(Math.round(frac*100)))
- const data=current?.wave||[]
+ const data=current?.wave||[],accent=getComputedStyle(document.body).getPropertyValue('--lime')
  for(let x=0;x<w;x+=4){
  const a=data[Math.floor(x/w*data.length)]||0
  const height=Math.max(2,a/255*h)
- ctx.fillStyle=x/w<frac?'#bcfa67':data.length?'#c0a9ff':'#514864'
+ ctx.fillStyle=x/w<frac?accent:data.length?'#c0a9ff':'#514864'
  ctx.fillRect(x,(h-height)/2,2.7,height)
+ }
+ if(current&&duration){
+ if(current.bpm){
+ const spacing=60/current.bpm
+ const stride=Math.max(1,Math.ceil(duration*4/(w*spacing)))
+ ctx.fillStyle='#ffffff55'
+ for(let s=current.offset||0;s<duration;s+=spacing*stride)ctx.fillRect(s/duration*w,h-5,1,5)
+ }
+ cues(current).forEach(({seconds},i)=>{ctx.fillStyle=['#61eed4','#c0fc67','#ffae68','#fc8ddb'][i];ctx.fillRect(seconds/duration*w,0,2,h*.7)})
  }
  if(current){ctx.fillStyle='white';ctx.fillRect(frac*w,0,1.5,h)}
 }
@@ -295,7 +332,7 @@ async function toggle(){
  if(!current)return
  if(loading){reset();player();return}
  if(!audio.paused){audio.pause();return}
- const token=++generation,t=current
+ visual();const token=++generation,t=current
  try{
  if(!url){
  loading=true;player()
@@ -410,6 +447,186 @@ $('installNow').onclick=async()=>{
    installing=false
  }
 }
+
+// Local mood classifier. Labeled tracks replace the starter examples for their class.
+const moods=['Chill','Groove','Peak']
+function moodOf(t,rated){
+ if(t.mood)return t.mood
+
+ const examples=rated.concat([[85,3],[118,6],[140,9]].flatMap(([bpm,energy],i)=>
+ rated.some(x=>x.mood===moods[i])?[]:[{bpm,energy,mood:moods[i]}]))
+ const votes=new Map()
+ for(const {x,d} of examples.map(x=>({x,d:Math.hypot(((t.bpm||115)-x.bpm)/18,((t.energy||5)-x.energy)/2)})).sort((a,b)=>a.d-b.d).slice(0,3))
+ votes.set(x.mood,(votes.get(x.mood)||0)+1/(d+.02))
+ return [...votes].sort((a,b)=>b[1]-a[1])[0][0]
+}
+function cues(t){
+ if(!t?.duration||!t.wave?.length)return []
+ if(t.markers)return t.markers
+ const a=t.wave,n=a.length,w=Math.max(1,Math.floor(n*.05))
+ const avg=i=>a.slice(i,i+w).reduce((v,x)=>v+x,0)/w
+ let drop=Math.floor(n*.3),br=Math.floor(n*.65),up=0,down=0
+ for(let i=w;i<n*.6;i++){
+ const diff=avg(i)-avg(i-w)
+ if(diff>up){drop=i;up=diff}
+ }
+ for(let i=drop+w;i<n*.87;i++){
+ const diff=avg(i-w)-avg(i)
+ if(diff>down){br=i;down=diff}
+ }
+ const intro=Math.max(0,a.findIndex(x=>x>45))
+ const beat=60/t.bpm,offset=t.offset||0
+ t.markers=['Intro','Drop','Break','Outro'].map((name,j)=>{
+ const s=[intro,drop,br,Math.floor(n*.9)][j]*t.duration/n
+ return {name,seconds:t.bpm?Math.max(0,Math.min(t.duration-.01,offset+Math.round((s-offset)/beat)*beat)):s}
+ })
+ return t.markers
+}
+function menu(options){
+ const s=el('select')
+ for(const x of options)s.add(new Option(x,x))
+ return s
+}
+function field(c,name,input){const l=el('label',name);l.append(input);c.append(l);return input}
+function primary(c,text,fn){const b=btn(text,fn);b.className='green';c.append(b);return b}
+function buildSet(){
+ const c=dialog('Smart Set Builder')
+ const pool=shown.filter(t=>t.duration)
+ c.append(el('p',pool.length+' analyzed tracks in this view · ordered by tempo, key and energy.','hint'))
+ const name=field(c,'Playlist name',el('input'));name.value='Session '+(sets.lists.length+1);name.maxLength=45
+ const genre=field(c,'Genre or folder',menu(['Any',...new Set(pool.map(t=>t.genre||t.folder))]))
+ const mood=field(c,'Mood',menu(['Any',...moods]))
+ const curve=field(c,'Energy curve',menu(['Build up','Peak then cool','Steady','Wind down']))
+ const minutes=field(c,'Target minutes',el('input'));minutes.type='number';minutes.min=1;minutes.max=1440;minutes.value=60;minutes.required=true
+ const result=el('span');c.append(result)
+ primary(c,'Create set',()=>{
+ if(!minutes.reportValidity())return
+ if(!name.value.trim()||sets.lists.some(l=>l.name===name.value.trim())){result.textContent='Choose a unique name.';return}
+ const rated=tracks.filter(x=>x.mood&&x.bpm&&x.energy)
+ const left=pool.filter(t=>(!genre.selectedIndex||(t.genre||t.folder)===genre.value)&&(!mood.selectedIndex||moodOf(t,rated)===mood.value))
+ const total=minutes.value*60,ids=[]
+ let prev,time=0
+ while(left.length&&time<total){
+ const p=time/total,target=[3+6*p,4+6*Math.sin(Math.PI*p),[6,3,6,9][mood.selectedIndex],9-6*p][curve.selectedIndex]
+ let best=-1,cost=Infinity
+ left.forEach((t,i)=>{
+ if(ids.length&&time+t.duration>total+(total-time))return
+ let d=Math.abs((t.energy||5)-target)*2+Math.max(0,time+t.duration-total)/15
+ if(prev){
+ const diff=Math.abs(parseInt(prev.key)-parseInt(t.key))
+ d+=prev.bpm&&t.bpm?Math.abs(prev.bpm-t.bpm)/3:3
+ d+=!prev.key||!t.key?3:prev.key===t.key?0:diff===0||([1,11].includes(diff)&&prev.key.slice(-1)===t.key.slice(-1))?1:6
+ }
+ if(d<cost){cost=d;best=i}
+ })
+ if(best<0)break
+ prev=left.splice(best,1)[0];time+=prev.duration;ids.push(prev.id)
+ }
+ if(!ids.length){result.textContent='No matches. Broaden your filters or finish analysis.';return}
+ const list={name:name.value.trim(),ids};sets.lists.push(list);saveSets();close();switchView(list.name,list);choose(lookup.get(ids[0]))
+ notify(ids.length+' tracks · '+clock(time)+' total · Ordered by tempo, key and energy')
+ })
+}
+function exportView(){
+ const c=dialog('Export '+shown.length+' tracks')
+ const rows=shown.map(t=>({id:t.id,title:t.title,artist:t.artist,genre:t.genre,bpm:t.bpm,key:t.key,duration:t.duration,cues:cues(t),range:t.bpm?Math.floor(t.bpm/10)*10+'–'+(Math.floor(t.bpm/10)*10+9)+' BPM':'Unknown'}))
+ async function write(by){
+ if(!rows.length)return
+ close();notify('Writing export…')
+ try{notify('Saved to '+await api('libexport',{tracks:rows,name:playlist?.name||group,by}))}catch(e){fail(e)}
+ }
+ c.append(el('p','Export the current view in play order. Keep the original files in place. Serato crates are split by local drive.','hint'))
+ primary(c,'Rekordbox XML + Serato crates + M3U8',()=>write(null))
+ const by=field(c,'Or organize new copies by',menu(['Artist','Genre','BPM range']))
+ c.append(btn('Copy audio into sorted folders',()=>write(['artist','genre','range'][by.selectedIndex])))
+}
+function duplicateGroups(){
+ const buckets=new Map()
+ const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+ const rank=t=>(['flac','wav'].includes(t.ext)?1e9:0)+t.size/(t.duration||1)
+ for(const t of tracks){
+ if(!t.duration)continue
+ const key=t.video||norm(t.artist)+'|'+norm(t.title)
+ if(!buckets.has(key))buckets.set(key,[])
+ const groups=buckets.get(key)
+ let group=groups.find(a=>Math.abs(a[0].duration-t.duration)<2)
+ if(!group){group=[];groups.push(group)}
+ group.push(t)
+ }
+ return [...buckets.values()].flat().filter(a=>a.length>1).map(a=>a.sort((a,b)=>rank(b)-rank(a)))
+}
+function toolsDialog(){
+ const c=dialog('Studio tools')
+ const groups=duplicateGroups()
+ c.append(el('strong',tracks.length+' files · '+clock(tracks.reduce((s,t)=>s+(t.duration||0),0))+' total'),
+ el('span',(sets.starts||0)+' plays · '+clock(sets.listened||0)+' listened · '+past.length+' saves'))
+ const theme=field(c,'Theme',menu(['Midnight','Ocean','Ember']))
+ theme.selectedIndex=sets.theme||0
+ theme.onchange=()=>{sets.theme=theme.selectedIndex;delete sets.accent;applyTheme();color.value=getComputedStyle(document.body).getPropertyValue('--lime').trim();saveSets()}
+ const color=field(c,'Accent',el('input'));color.type='color';color.value=getComputedStyle(document.body).getPropertyValue('--lime').trim()
+ color.onchange=()=>{sets.accent=color.value;applyTheme();saveSets()}
+ c.append(el('strong',groups.length+' potential duplicate groups'),el('p','Matches use source ID or artist and title, plus similar duration. Lossless formats and higher bitrates rank first. Hiding affects collections only.','hint'))
+ if(groups.length)c.append(btn('Review duplicate copies',()=>{
+ const d=dialog('Review duplicates')
+ for(const [top,...rest] of groups){
+ d.append(el('strong',top.title),el('span','Suggested · '+top.folder+' · '+top.ext+' · '+Math.round(top.size*8/top.duration/1000)+' kbps'))
+ for(const t of rest){
+ const b=btn('Hide '+t.folder+' · '+t.ext+' · '+Math.round(t.size*8/t.duration/1000)+' kbps',()=>{
+ ;(sets.hidden??=[]).push(t.id);saveSets();b.disabled=true;refresh()
+ });b.disabled=sets.hidden?.includes(t.id)||false;d.append(b)
+ }
+ }
+ }))
+ if(sets.hidden?.length)c.append(btn('Restore hidden copies',()=>{sets.hidden=[];saveSets();refresh();close()}))
+ c.append(el('p','Space  Play / pause   ·   ← →  Previous / next   ·   M  Mini player   ·   1–4  Jump to cue   ·   Ctrl+F  Find','hint'))
+}
+function applyTheme(){
+ document.body.dataset.theme=sets.theme||0
+ if(sets.accent)document.body.style.setProperty('--lime',sets.accent)
+ else document.body.style.removeProperty('--lime')
+}
+
+function mini(){const on=document.body.classList.toggle('mini');if(desktop)window.ipc.postMessage(on?'mini:on':'mini:off');$('mini').textContent=on?'Restore':'Mini';fitSongs();draw()}
+function jump(i){const cue=cues(current)[i];if(cue)seek(cue.seconds/current.duration)}
+document.addEventListener('keydown',e=>{
+ if(library.hidden||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return
+ if(e.ctrlKey&&e.key==='f'){e.preventDefault();$('searchLib').focus();return}
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.key==='m'||(e.key==='Escape'&&document.body.classList.contains('mini')))mini()
+ if(e.code==='Space'&&!e.target.matches('button')){e.preventDefault();toggle()}
+ if(e.target!==$('timeline')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1,!audio.paused)}
+ if(/^[1-4]$/.test(e.key))jump(+e.key-1)
+})
+let context,analyser,frame,started=0
+function visual(){
+ if(!context){
+ context=new AudioContext()
+ analyser=context.createAnalyser();analyser.fftSize=256
+ context.createMediaElementSource(audio).connect(analyser).connect(context.destination)
+ }
+ context.resume()
+}
+function animate(){
+ const canvas=$('spectrum'),ctx=canvas.getContext('2d')
+ ctx.clearRect(0,0,160,48)
+ if(audio.paused||!analyser)return
+ const data=new Uint8Array(128);analyser.getByteFrequencyData(data)
+ ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--lime')
+ for(let i=0;i<32;i++)ctx.fillRect(5*i,48,3,-Math.max(2,data[i*2]/6))
+ frame=requestAnimationFrame(animate)
+}
+audio.addEventListener('playing',()=>{
+ if(started)return
+ started=performance.now();sets.starts=(sets.starts||0)+1
+ $('artwork').classList.add('spinning');cancelAnimationFrame(frame);animate()
+})
+audio.addEventListener('pause',()=>{
+ if(started){sets.listened=(sets.listened||0)+(performance.now()-started)/1000;started=0;saveSets()}
+ $('artwork').classList.remove('spinning')
+})
+setInterval(()=>{if(started){const now=performance.now();sets.listened=(sets.listened||0)+(now-started)/1000;started=now;saveSets()}},30000)
+$('builder').onclick=buildSet;$('studio').onclick=toolsDialog;$('export').onclick=exportView;$('mini').onclick=mini
+
 show(true)
 api('updateReady').catch(()=>{})
 checkUpdates()

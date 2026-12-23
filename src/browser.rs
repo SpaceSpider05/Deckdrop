@@ -66,6 +66,9 @@ fn serve(mut req: Request, host: &str) {
                 | "/save"
                 | "/libscan"
                 | "/libstore"
+                | "/libcover"
+                | "/libexport"
+                | "/libtags"
                 | "/libaudio"
                 | "/libanalyze"
         )
@@ -74,7 +77,7 @@ fn serve(mut req: Request, host: &str) {
         return;
     }
     let mut buf = Vec::new();
-    let limit = if req.url() == "/libstore" {
+    let limit = if matches!(req.url(), "/libstore" | "/libcover" | "/libexport") {
         8_000_000
     } else {
         8192

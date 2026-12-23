@@ -307,6 +307,9 @@ mod tests {
         for s in ["../2.1.0", "v3.0.0-rc1", "v4", "v03.0.0"] {
             assert!(version(s).is_none())
         }
+        v["tag_name"] = json!("v3.0.0");
+        assert!(parse(&v, "2.1.2").unwrap().is_some());
+        assert!(parse(&v, "3.0.0").unwrap().is_none());
         v["prerelease"] = json!(true);
         assert!(parse(&v, "1.0.0").is_err());
         v["prerelease"] = json!(false);
