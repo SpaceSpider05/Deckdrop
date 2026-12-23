@@ -649,11 +649,7 @@ function toolsDialog(){
  const groups=duplicateGroups()
  c.append(el('strong',tracks.length+' files · '+clock(tracks.reduce((s,t)=>s+(t.duration||0),0))+' total'),
  el('span',(sets.starts||0)+' plays · '+clock(sets.listened||0)+' listened · '+past.length+' saves'))
- const theme=field(c,'Theme',menu(['Midnight','Ocean','Ember']))
- theme.selectedIndex=sets.theme||0
- theme.onchange=()=>{sets.theme=theme.selectedIndex;delete sets.accent;applyTheme();color.value=getComputedStyle(document.body).getPropertyValue('--lime').trim();saveSets()}
- const color=field(c,'Accent',el('input'));color.type='color';color.value=getComputedStyle(document.body).getPropertyValue('--lime').trim()
- color.onchange=()=>{sets.accent=color.value;applyTheme();saveSets()}
+ c.append(btn('Appearance settings',settings))
  c.append(el('strong',groups.length+' potential duplicate groups'),el('p','Matches use source ID or artist and title, plus similar duration. Lossless formats and higher bitrates rank first. Hiding affects collections only.','hint'))
  if(groups.length)c.append(btn('Review duplicate copies',()=>{
  const d=dialog('Review duplicates')
@@ -669,11 +665,68 @@ function toolsDialog(){
  if(sets.hidden?.length)c.append(btn('Restore hidden copies',()=>{sets.hidden=[];saveSets();refresh();close()}))
  c.append(el('p','Space  Play / pause   ·   ← →  Previous / next   ·   M  Mini player   ·   1–4  Jump to cue   ·   Ctrl+F  Find','hint'))
 }
+const defaults={theme:0,accent:'',font:0,size:0,spacing:0,intro:true}
+let appearance={...defaults}
+try{Object.assign(appearance,JSON.parse(stored.appearance||'{}'))}catch{}
+const fonts=['Segoe UI','Arial','Verdana','Trebuchet MS']
 function applyTheme(){
- document.body.dataset.theme=sets.theme||0
- if(sets.accent)document.body.style.setProperty('--lime',sets.accent)
- else document.body.style.removeProperty('--lime')
+ if(!stored.appearance){
+  appearance.theme=sets.theme||0
+  appearance.accent=sets.accent||''
+ }
+ const body=document.body
+ body.dataset.theme=appearance.theme
+ body.dataset.spacing=appearance.spacing
+ body.style.fontFamily='"'+(fonts[appearance.font]||fonts[0])+'", sans-serif'
+ document.documentElement.style.setProperty('--type-scale',[1,.93,1.1,1.2][appearance.size]||1)
+ if(appearance.accent)body.style.setProperty('--lime',appearance.accent)
+ else body.style.removeProperty('--lime')
+ const hex=getComputedStyle(body).getPropertyValue('--lime').trim()
+ const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+ body.style.setProperty('--ink',r*.299+g*.587+b*.114>145?'#111115':'#fff')
+ draw()
+ fitSongs()
 }
+function changeAppearance(){
+ stored.appearance=JSON.stringify(appearance)
+ applyTheme()
+ if(desktop)window.ipc.postMessage(JSON.stringify({route:'state',data:stored}))
+}
+function settings(){
+ const c=dialog('Settings')
+ c.className='preferences'
+ $('editor').addEventListener('close',()=>c.className='',{once:true})
+ const sample=el('div','','typePreview')
+ sample.append(el('strong','After Hours'),el('span','120 BPM   ·   8B   ·   Energy 6'))
+ c.append(sample)
+ function choice(label,id,values){
+  const s=field(c,label,menu(values));s.id=id;s.selectedIndex=appearance[id]
+  s.onchange=()=>{
+   appearance[id]=s.selectedIndex
+   if(id==='theme')appearance.accent=''
+   changeAppearance()
+   color.value=getComputedStyle(document.body).getPropertyValue('--lime').trim()
+  }
+ }
+ choice('Theme','theme',['Midnight','Ocean','Ember','Plum'])
+ const color=field(c,'Accent color',el('input'));color.type='color';color.id='accent'
+ color.value=getComputedStyle(document.body).getPropertyValue('--lime').trim()
+ color.onchange=()=>{appearance.accent=color.value;changeAppearance()}
+ choice('Font','font',fonts)
+ choice('Text size','size',['Auto','Auto · smaller','Auto · larger','Auto · largest'])
+ choice('Track spacing','spacing',['Standard','Compact','Spacious'])
+ const intro=field(c,'Startup animation',menu(['On','Off']))
+ intro.id='introSetting';intro.selectedIndex=appearance.intro?0:1
+ intro.onchange=()=>{appearance.intro=intro.selectedIndex===0;changeAppearance()}
+ c.append(el('p','Text adapts to your window and Windows display scale. Changes save automatically.','hint'))
+ c.append(btn('Restore defaults',()=>{appearance={...defaults};changeAppearance();settings()}))
+ primary(c,'Done',close)
+}
+const settingsButton=btn('⚙ Settings',settings)
+settingsButton.id='settings'
+updates.before(settingsButton)
+applyTheme()
+
 
 function mini(){const on=document.body.classList.toggle('mini');if(desktop)window.ipc.postMessage(on?'mini:on':'mini:off');$('mini').textContent=on?'Restore':'Mini';fitSongs();draw()}
 function jump(i){const cue=cues(current)[i];if(cue)seek(cue.seconds/current.duration)}
@@ -716,8 +769,44 @@ audio.addEventListener('pause',()=>{
 setInterval(()=>{if(started){const now=performance.now();sets.listened=(sets.listened||0)+(now-started)/1000;started=now;saveSets()}},30000)
 $('builder').onclick=buildSet;$('studio').onclick=toolsDialog;$('export').onclick=exportView;$('mini').onclick=mini
 
-show(true)
-api('updateReady').catch(()=>{})
-checkUpdates()
-setInterval(()=>{if(Date.now()-lastCheck>=6*60*60*1000&&!panel.open)checkUpdates()},60000)
+const splash=$('launch'), status=$('launchStatus'), retry=$('launchRetry')
+const reduced=!appearance.intro||matchMedia('(prefers-reduced-motion: reduce)').matches
+$('launchVersion').textContent='V'+version
+const pulse=splash.querySelector('.pulse')
+for(let i=0;i<Math.ceil(innerWidth/7);i++){
+ const bar=el('i')
+ bar.style.height=(6+31*Math.abs(Math.sin(i*.57)*Math.cos(i*.19))+12*Math.sin(i*.8)**2)+'%'
+ bar.style.animationDelay=(-i*.13)+'s'
+ pulse.append(bar)
+}
+if(reduced)splash.classList.add('staticIntro')
+splash.showModal()
+let skip
+const intro=new Promise(resolve=>{skip=resolve;setTimeout(resolve,reduced?0:1320)})
+splash.oncancel=e=>{e.preventDefault();skip()}
+splash.onclick=skip
+async function launch(){
+ retry.hidden=true
+ status.textContent='Preparing your studio…'
+ try{
+  if(desktop)await api('prepare')
+ }catch(e){
+  status.textContent='Could not start Deckdrop. '+e.message
+  retry.hidden=false
+  return
+ }
+ show(true)
+ match()
+ status.textContent='Studio ready'
+ await intro
+ splash.classList.add('leaving')
+ const finish=()=>{splash.close();splash.remove()}
+ if(reduced)finish()
+ else setTimeout(finish,300)
+ api('updateReady').catch(()=>{})
+ checkUpdates()
+ setInterval(()=>{if(Date.now()-lastCheck>=6*60*60*1000&&!panel.open)checkUpdates()},60000)
+}
+retry.onclick=launch
+launch()
 })()

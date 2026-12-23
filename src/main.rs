@@ -56,8 +56,8 @@ fn start() -> Result<(), Box<dyn Error>> {
         }
         return Ok(());
     }
-    portable::prepare()?;
     if std::env::args().any(|a| a == "--browser" || a == "--browser-test") {
+        portable::prepare()?;
         return browser::start();
     }
 
@@ -96,6 +96,7 @@ fn start() -> Result<(), Box<dyn Error>> {
 
     let mut context = wry::WebContext::new(Some(state_path()?.with_file_name("webview")));
     let webview = match WebViewBuilder::new_with_web_context(&mut context)
+        .with_background_color((14, 14, 18, 255))
         .with_html(html())
         .with_initialization_script(format!("window.initialState = {initial_state};"))
         .with_ipc_handler(handler)
@@ -110,6 +111,7 @@ fn start() -> Result<(), Box<dyn Error>> {
         Err(_) => {
             desktop::detach();
             drop(window);
+            portable::prepare()?;
             return browser::start();
         }
     };
@@ -155,6 +157,11 @@ fn start() -> Result<(), Box<dyn Error>> {
 
 fn html() -> String {
     include_str!("../index.html")
+        .replacen(
+            "<header>",
+            concat!(include_str!("launch.html"), "<header>"),
+            1,
+        )
         .replace(
             "<title>Deckdrop",
             concat!(
@@ -189,6 +196,12 @@ fn handle_ipc(body: &str) -> Option<IpcResponse> {
     let data = message.get("data").cloned().unwrap_or_else(|| json!({}));
 
     match route {
+        Some("prepare") => Some(IpcResponse {
+            key: key?,
+            result: portable::prepare()
+                .map(|_| json!(true))
+                .map_err(|e| e.to_string()),
+        }),
         Some(r @ ("updateCheck" | "updateInstall" | "updateReady")) => Some(IpcResponse {
             key: key?,
             result: update::request(r, &data).map_err(|e| e.to_string()),

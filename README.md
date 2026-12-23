@@ -1,4 +1,4 @@
-# Deckdrop 3.1.1
+# Deckdrop 3.1.2
 
 Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests compatible tracks and lets you build playlists by dragging tracks into order. The Downloader tab still supports Spotify, Apple Music, YouTube and title searches.
 
@@ -8,7 +8,7 @@ Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests
 
 Click the link above to download the latest executable directly from GitHub Releases. Double-click **Deckdrop.exe** to start. You can skip the source archives and setup scripts.
 
-See the [v3.1.1 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v3.1.1) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
+See the [v3.1.2 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v3.1.2) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
 
 ## Update from inside Deckdrop
 
@@ -30,14 +30,20 @@ Keep **Deckdrop.exe** in a writable folder. To move it to another PC, copy just 
 
 The unsigned build targets 64-bit Windows 10 (1809 or later) and Windows 11 with the standard Windows utilities, including curl. It uses WebView2 when available. If creating the desktop view fails, it opens a local page in your default browser. You can also run `Deckdrop.exe --browser` to request this mode. The fallback uses a temporary loopback port and exits after three minutes without requests. Its queue is session-specific.
 
-On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\3.1.1`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
+On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\3.1.2`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
+
+## Appearance and startup
+
+Open **Settings** in the header from Library or Downloader. Choose Midnight, Ocean, Ember or Plum, pick an accent color, change the font and adjust track spacing. Text scales with your window size and Windows display settings. Choose an Auto size to adjust how large the text feels. Changes save immediately. **Restore defaults** resets appearance preferences only.
+
+The four bars draw on a spinning record while Deckdrop prepares the studio. Click or press Escape to skip the animation. Turn off **Startup animation** in Settings or use Windows reduced motion for a static loading screen.
 
 ## Smart Set Builder
 
 Select a playlist or filter your collection and choose **Build set**. Give the set a name, genre or folder, mood, energy curve and target duration. The local nearest-neighbor classifier uses tempo and loudness with starter examples and labels you add in Track details. The automatic ordering considers tempo, Camelot compatibility and energy. It plays whole tracks in sequence without beat syncing or crossfading. Times are approximate.
 
 - **Player** shows a beat grid and estimated intro, drop, break and outro markers. Check them by ear. Use keys 1–4 to jump, Space to play or pause, arrows for previous and next, Ctrl+F to search and M for the mini player.
-- **Tools** shows play counts and listening time, themes, accent color and duplicate review. Review likely matches by source ID or artist, title and duration. Quality ranking estimates from format and bitrate can be wrong. Hidden copies stay on disk and in existing playlists.
+- **Tools** shows play counts, listening time and duplicate review. Review likely matches by source ID or artist, title and duration. Quality ranking estimates from format and bitrate can be wrong. Hidden copies stay on disk and in existing playlists.
 - **Track details** reads tags during analysis. You can set genre and mood or explicitly send the artist and title to Apple Music to find metadata and cover art. Corrections and chosen covers stay in Deckdrop’s local library. Originals are unchanged.
 - **Export** saves the visible tracks in order under Exports beside Music. Choose sorted audio copies by artist, genre or BPM range, or create [Rekordbox XML](https://cdn.rekordbox.com/files/20200410160904/xml_format_list.pdf) with memory cues, M3U8 and [Serato crates](https://github.com/mixxxdj/mixxx/wiki/Serato-Database-Format) per local drive. Network shares are omitted from crates. Check a small export first and back up your DJ library before importing. Crates reference drive-relative paths and do not contain cue data.
 
@@ -94,4 +100,4 @@ The optional **Start Deckdrop.cmd** launches the legacy browser version. The Rus
 
 ## Publishing future updates
 
-Match the version in Cargo.toml to a new stable tag such as `v3.1.2`. Keep the startup check and ready signal in `src/update.rs` and `library.js`. Test the release build, attach it as **Deckdrop.exe** to a draft release in SpaceSpider05/Deckdrop, verify GitHub's SHA-256 digest and publish as the latest stable release. The updater skips drafts, prereleases and versions older than or equal to the installed version.
+Match the version in Cargo.toml to a new stable tag such as `v3.1.3`. Keep the startup check and ready signal in `src/update.rs` and `library.js`. Test the release build, attach it as **Deckdrop.exe** to a draft release in SpaceSpider05/Deckdrop, verify GitHub's SHA-256 digest and publish as the latest stable release. The updater skips drafts, prereleases and versions older than or equal to the installed version.

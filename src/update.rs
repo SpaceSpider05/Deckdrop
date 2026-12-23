@@ -314,6 +314,8 @@ mod tests {
         assert!(parse(&v, "3.0.0").unwrap().is_some());
         v["tag_name"] = json!("v3.1.1");
         assert!(parse(&v, "3.1.0").unwrap().is_some());
+        v["tag_name"] = json!("v3.1.2");
+        assert!(parse(&v, "3.1.1").unwrap().is_some());
         v["prerelease"] = json!(true);
         assert!(parse(&v, "1.0.0").is_err());
         v["prerelease"] = json!(false);
