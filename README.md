@@ -1,4 +1,4 @@
-# Deckdrop 3.1.0
+# Deckdrop 3.1.1
 
 Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests compatible tracks and lets you build playlists by dragging tracks into order. The Downloader tab still supports Spotify, Apple Music, YouTube and title searches.
 
@@ -8,7 +8,7 @@ Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests
 
 Click the link above to download the latest executable directly from GitHub Releases. Double-click **Deckdrop.exe** to start. You can skip the source archives and setup scripts.
 
-See the [v3.1.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v3.1.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
+See the [v3.1.1 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v3.1.1) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
 
 ## Update from inside Deckdrop
 
@@ -24,11 +24,13 @@ Deckdrop 3.1 shows **Review update** and **Later** when a new version is availab
 
 ## Open the app
 
+The Deckdrop logo is embedded in the EXE for File Explorer, Windows shortcuts and the taskbar. If a pinned shortcut still shows the previous icon after updating, unpin it and pin the updated EXE again.
+
 Keep **Deckdrop.exe** in a writable folder. To move it to another PC, copy just the EXE. It includes Node.js, FFmpeg and yt-dlp and runs without administrator access.
 
 The unsigned build targets 64-bit Windows 10 (1809 or later) and Windows 11 with the standard Windows utilities, including curl. It uses WebView2 when available. If creating the desktop view fails, it opens a local page in your default browser. You can also run `Deckdrop.exe --browser` to request this mode. The fallback uses a temporary loopback port and exits after three minutes without requests. Its queue is session-specific.
 
-On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\3.1.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
+On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\3.1.1`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
 
 ## Smart Set Builder
 
@@ -92,4 +94,4 @@ The optional **Start Deckdrop.cmd** launches the legacy browser version. The Rus
 
 ## Publishing future updates
 
-Match the version in Cargo.toml to a new stable tag such as `v3.1.1`. Keep the startup check and ready signal in `src/update.rs` and `library.js`. Test the release build, attach it as **Deckdrop.exe** to a draft release in SpaceSpider05/Deckdrop, verify GitHub's SHA-256 digest and publish as the latest stable release. The updater skips drafts, prereleases and versions older than or equal to the installed version.
+Match the version in Cargo.toml to a new stable tag such as `v3.1.2`. Keep the startup check and ready signal in `src/update.rs` and `library.js`. Test the release build, attach it as **Deckdrop.exe** to a draft release in SpaceSpider05/Deckdrop, verify GitHub's SHA-256 digest and publish as the latest stable release. The updater skips drafts, prereleases and versions older than or equal to the installed version.

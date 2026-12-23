@@ -2,7 +2,7 @@
 mod analysis;
 mod browser;
 mod desktop;
-use tao::platform::windows::WindowExtWindows;
+use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtWindows};
 mod library;
 mod music;
 mod portable;
@@ -66,7 +66,8 @@ fn start() -> Result<(), Box<dyn Error>> {
 
     let window = WindowBuilder::new()
         .with_title("Deckdrop  •  DJ music library")
-        .with_window_icon(Some(icon()))
+        .with_window_icon(icon(32))
+        .with_taskbar_icon(icon(64))
         .with_inner_size(LogicalSize::new(1180.0, 780.0))
         .with_min_inner_size(LogicalSize::new(760.0, 600.0))
         .build(&event_loop)?;
@@ -328,19 +329,14 @@ fn save_state(state: &Value) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn icon() -> tao::window::Icon {
-    let mut rgba = vec![];
-    for y in 0..64i32 {
-        for x in 0..64i32 {
-            let light = [(14, 9), (24, 20), (34, 14), (44, 7)]
-                .iter()
-                .any(|&(cx, h)| (x + (y - 32) / 5 - cx).abs() < 4 && (y - 32).abs() <= h);
-            rgba.extend(if light {
-                [191, 252, 103, 255]
-            } else {
-                [23, 22, 28, 255]
-            });
-        }
+fn icon(size: u32) -> Option<tao::window::Icon> {
+    tao::window::Icon::from_resource(101, Some(tao::dpi::PhysicalSize::new(size, size))).ok()
+}
+
+#[cfg(test)]
+#[test]
+fn windows_icons_load_from_executable() {
+    for size in [16, 20, 24, 32, 40, 48, 64, 96, 128, 256] {
+        assert!(icon(size).is_some(), "Unavailable {size}px icon");
     }
-    tao::window::Icon::from_rgba(rgba, 64, 64).unwrap()
 }
