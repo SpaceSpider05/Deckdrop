@@ -1,4 +1,4 @@
-# Deckdrop 2.1
+# Deckdrop 2.1.1
 
 Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests compatible tracks and lets you build playlists by dragging tracks into order. The Downloader tab still supports Spotify, Apple Music, YouTube and title searches.
 
@@ -8,7 +8,7 @@ Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests
 
 Click the link above to download the latest executable directly from GitHub Releases. Double-click **Deckdrop.exe** to start. You can skip the source archives and setup scripts.
 
-See the [v2.1.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v2.1.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
+See the [v2.1.1 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v2.1.1) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
 
 ## Update from inside Deckdrop
 
@@ -26,9 +26,13 @@ Keep **Deckdrop.exe** in a writable folder. To move it to another PC, copy just 
 
 The unsigned build targets 64-bit Windows 10 (1809 or later) and Windows 11 with the standard Windows utilities, including curl. It uses WebView2 when available. If creating the desktop view fails, it opens a local page in your default browser. You can also run `Deckdrop.exe --browser` to request this mode. The fallback uses a temporary loopback port and exits after three minutes without requests. Its queue is session-specific.
 
-On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\2.1.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
+On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\2.1.1`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
 
 ## Smart DJ Library
+
+[Watch the 20-second walkthrough](https://spacespider05.github.io/Deckdrop/#library) or [see the logo animation](https://spacespider05.github.io/Deckdrop/#mark).
+
+In v2.1.1 the track list scrolls independently. Hover over the rows and use the wheel or trackpad, or focus the list and press Page Up or Page Down. Selecting a track preserves your position. Search, sorting and switching collections start at the top.
 
 1. Choose **Add folder** to include local tracks and subfolders. The library also checks Music beside the EXE and your active download folder. Use **Rescan** after external changes. MP3, M4A, FLAC, WAV, AAC, OGG and Opus files are indexed in place. A filename like `Artist - Title.mp3` supplies artist and title.
 2. Browse automatic tempo and high-energy groups, or sort by BPM, Camelot key, energy, length, artist or title. Analysis runs offline. It estimates tempos from 70 to 190 BPM and compares pitch classes against major and minor profiles. The 1–10 energy score measures loudness. Use **•••** on a track to correct BPM and key or restore estimates.

@@ -20,7 +20,7 @@ library.innerHTML=`
 <input type="search" id="searchLib" placeholder="Search library" aria-label="Search library">
 <select id="order" aria-label="Sort tracks"><option value="title">Title</option><option value="artist">Artist</option><option value="bpm">BPM</option><option value="key">Key</option><option value="energy">Energy ↓</option><option value="duration">Length</option><option value="manual">Play order</option></select></div>
 <div class="song labels"><span></span><span>Track</span><span>BPM</span><span>Key</span><span>Energy</span><span>Time</span><span></span></div>
-<div id="songs"></div></section>
+<div id="songs" tabindex="0" role="region" aria-labelledby="groupName"></div></section>
 <aside class="related"><div class="libcap">Mix next</div><p class="hint">Compatible keys within 6% of the selected tempo</p><div id="matches"></div></aside>
 </div>
 <div class="libfoot">BPM and Camelot keys are estimates. Use ••• to correct a track. Energy measures relative loudness.</div>
@@ -105,6 +105,7 @@ const categories={
  'Needs review':t=>t.error||t.auto&&(!t.bpm||!t.key)
 }
 function switchView(name,list=null){
+ $('songs').scrollTop=0
  group=name;playlist=list;$('order').value=list?'manual':'title';$('searchLib').value='';refresh()
 }
 function dropTarget(b,action){
@@ -157,7 +158,8 @@ function table(){
  $('groupName').textContent=playlist?.name||group
  $('manage').hidden=!playlist
  $('order').lastElementChild.disabled=!playlist
- const root=$('songs');root.replaceChildren()
+ const root=$('songs'),position=root.scrollTop
+ root.replaceChildren()
  if(!shown.length)root.append(el('p',!tracks.length?'Use Add folder to scan local music, or open Downloader.':playlist&&!source.length?'Drag a track onto this playlist from All tracks.':'No tracks match this view.','hint'))
  for(const t of shown){
  const row=el('div','','song'+(t===current?' current':''))
@@ -185,9 +187,21 @@ function table(){
  row.append(play,title,el('span',String(t.bpm||'—')),tag,meter,el('span',clock(t.duration)),actions)
  root.append(row)
  }
+ root.scrollTop=position
 }
 function refresh(){side();table();matches();player()}
-$('searchLib').oninput=table;$('order').onchange=table
+$('searchLib').oninput=$('order').onchange=()=>{$('songs').scrollTop=0;table()}
+// Keep the column headings outside the scrollport and reserve room for the
+// actual header, player and messages at the current Windows display scale.
+function fitSongs(){
+ if(library.hidden)return
+ const root=$('songs')
+ const top=root.getBoundingClientRect().top+window.scrollY
+ root.style.maxHeight=Math.max(175,Math.floor(window.innerHeight-top-18))+'px'
+}
+const layout=new ResizeObserver(fitSongs)
+for(const n of document.querySelectorAll('header,.library>.libtop,#notice,#deck,.tools,.labels'))layout.observe(n)
+window.addEventListener('resize',fitSongs)
 function dialog(title){
  $('editorTitle').textContent=title
  const c=$('controls');c.replaceChildren()
@@ -309,6 +323,12 @@ function step(n,play){
  if(!shown.length)return
  const index=shown.indexOf(current)
  choose(shown[index<0?0:(index+n+shown.length)%shown.length],play)
+ const row=$('songs').querySelector('.current')
+ if(row){
+  const view=$('songs').getBoundingClientRect(),box=row.getBoundingClientRect()
+  if(box.top<view.top)$('songs').scrollTop+=box.top-view.top
+  else if(box.bottom>view.bottom)$('songs').scrollTop+=box.bottom-view.bottom
+ }
 }
 $('toggle').onclick=toggle
 $('previous').onclick=()=>step(-1,!audio.paused)

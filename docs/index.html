@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deckdrop 2.1 — Smart DJ library for Windows</title>
+<title>Deckdrop 2.1.1 — Smart DJ library for Windows</title>
 <meta name="description" content="Analyze BPM and key, preview waveforms and build playlists. Deckdrop 2.1 for Windows now checks for updates inside the app.">
 <meta name="theme-color" content="#101012">
 <meta property="og:image" content="https://spacespider05.github.io/Deckdrop/library.png">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="motion.css">
+<script defer src="motion.js"></script>
 <script defer src="art.js"></script>
 <script defer src="downloads.js"></script>
 </head>
@@ -16,24 +18,29 @@
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="spark" viewBox="0 0 40 40"><path fill="currentColor" d="M20 0Q21 19 40 20Q21 21 20 40Q19 21 0 20Q19 19 20 0"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></symbol>
 </svg>
-<header><nav class="wrap" aria-label="Main"><a class="brand" href="#top"><img width="43" height="43" src="icon.svg" alt="">Deckdrop</a>
-<a class="navlink" href="#library">Smart Library</a><a class="navlink" href="#workflow">How it works</a><a class="navlink" href="#faq">FAQ</a>
+<header><nav class="wrap" aria-label="Main"><a class="brand" href="#top"><svg class="brandmark" width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><path d="M7 28l3-12"/><path d="M15 36l7-28"/><path d="M24 31l5-20"/><path d="M32 28l3-11"/></svg>Deckdrop</a>
+<a class="navlink" href="#library">Preview</a><a class="navlink" href="#workflow">How it works</a><a class="navlink" href="#mark">The logo</a><a class="navlink" href="#faq">FAQ</a>
+<button id="motion" aria-label="Pause animations" title="Pause animations"><span></span></button>
 <a class="git" href="https://github.com/SpaceSpider05/Deckdrop">GitHub <span>↗</span></a></nav></header>
 <main>
 <section class="wrap hero">
 <div class="intro">
-<div class="eyebrow"><span class="light"></span> Deckdrop 2.1 · Windows</div>
+<a class="eyebrow version" href="#updates"><span class="light"></span> Deckdrop 2.1 <span>In-app updates ↗</span></a>
 <h1>Find your<br><em>next mix.</em></h1>
 <p>Scan your music for BPM and key. Preview the waveform, find compatible tracks and drag them into your next set.</p>
+<div class="actions">
 <a class="cta" href="https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe"><svg aria-hidden="true"><use href="#download"/></svg>Download for Windows</a>
+<a class="watch" href="#library" id="watch"><svg aria-hidden="true"><use href="#play"/></svg>Watch demo</a>
+</div>
 <div class="meta">Windows 10 &amp; 11 · x64 · One EXE · No installer</div>
-<div class="meta"><a href="#updates" style="color:var(--violet)">New in 2.1 · In-app updates ↓</a></div>
 <div class="counter" id="downloads" role="status" aria-live="polite" aria-atomic="true" title="GitHub release downloads across all versions, including repeat downloads">
 <strong id="total"></strong><span id="count-label">Checking downloads…</span>
 </div>
 </div>
 <div class="art" aria-hidden="true">
+<div class="spectrum"></div>
 <div class="orbit"></div><svg class="star"><use href="#spark"/></svg><svg class="star mini"><use href="#spark"/></svg>
 <canvas id="sleeve" width="1000" height="1000"></canvas>
 <div class="disc"><div class="label"><canvas id="label" width="440" height="440"></canvas></div></div>
@@ -47,15 +54,21 @@
 <div><svg viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="5" width="34" height="23" rx="7" fill="#ff3737"/><path d="M15 11v11l10-5.5z" fill="white"/></svg>YouTube</div>
 </div>
 <section class="wrap feature" id="library">
-<div class="eyebrow">Smart DJ Library</div>
-<h2>Your music, ready to mix.</h2>
-<p>Add a folder and analyze your tracks offline. Deckdrop leaves the originals in place.</p>
-<a href="library.png" class="preview"><img width="1770" height="1170" loading="lazy" src="library.png" alt="Smart Library with a draggable waveform, BPM and Camelot key columns, a playlist and Mix Next recommendations"></a>
-<div class="features">
-<article><h3>01 &nbsp; Read the track</h3><p>See estimated BPM and Camelot keys. Click or drag across the waveform to audition a break or check the intro.</p></article>
-<article><h3>02 &nbsp; Find a transition</h3><p>Browse automatic tempo and energy groups. Mix Next suggests tracks with compatible keys within 6% of the selected tempo.</p></article>
-<article><h3>03 &nbsp; Build a playlist</h3><p>Drag tracks onto a named playlist. Rearrange the play order, listen back and pick up where you left off next time.</p></article>
-</div></section>
+<div class="section-head reveal"><div class="eyebrow">Smart DJ Library &nbsp; / &nbsp; 00:20</div>
+<h2>See Deckdrop in action.</h2>
+<p>Follow a track from the first tempo check to the final play order.</p></div>
+<div class="showcase reveal">
+<div class="screen" id="screen">
+<video id="demo" width="1440" height="960" playsinline controls preload="none" poster="library.png" src="preview.mp4" aria-label="Deckdrop walkthrough with instrumental music and on-screen instructions" aria-describedby="chapterText"><a href="preview.mp4">Open the video</a></video>
+<button id="cover" hidden aria-label="Play the 20-second Deckdrop demo"><span><svg aria-hidden="true"><use href="#play"/></svg></span></button>
+</div>
+<div class="chapters" id="chapterText">
+<button data-at="0"><span>01 &nbsp; / &nbsp; 00:00</span><strong>Read the track</strong><small>Check the tempo and Camelot key, then jump to a break on the waveform.</small></button>
+<button data-at="7.5"><span>02 &nbsp; / &nbsp; 00:07</span><strong>Find a transition</strong><small>Mix Next suggests compatible keys within 6% of the selected tempo.</small></button>
+<button data-at="11.5"><span>03 &nbsp; / &nbsp; 00:11</span><strong>Build a playlist</strong><small>Drag a track into a playlist and move it into the right spot for your set.</small></button>
+</div></div>
+<div class="video-links"><a href="library.png">Full-size screenshot ↗</a> <a href="preview.mp4">Open video ↗</a></div>
+</section>
 <section class="wrap workflow" id="workflow">
 <div><div class="eyebrow">Downloader · How it works</div><h2>Grow your crate.</h2>
 <ol><li><h3>Paste a link</h3><p>Start with a Spotify playlist, a track or album from Spotify or Apple Music, or a YouTube link. You can also search by title.</p></li>
@@ -64,10 +77,34 @@
 </div>
 <a class="preview" href="deckdrop.png" aria-label="Open full-size Deckdrop screenshot"><img src="deckdrop.png" loading="lazy" width="1770" height="1170" alt="Deckdrop queue with a matched track, format selector and download controls"><span>View full size ↗</span></a>
 </section>
+<section id="mark" class="identity">
+<div class="wrap story">
+<div class="blueprint">
+<svg viewBox="0 0 600 440" role="img" aria-label="The Deckdrop logo takes shape as four lime strokes leaning forward, with a tall second beat and two falling bars.">
+<g class="guides" fill="none" stroke="currentColor">
+<circle cx="300" cy="220" r="190"/><circle cx="300" cy="220" r="140"/>
+<path d="M20 220H580M300 12V428M70 80H530M70 360H530M108 388L192 52M204 388L288 52M300 388L384 52M396 388L480 52"/>
+</g>
+<g class="traces" fill="none" stroke="#bcfa67" stroke-linecap="round" stroke-width="50">
+<path pathLength="1" d="M150 280L180 160"/><path pathLength="1" d="M230 360L300 80"/><path pathLength="1" d="M320 310L370 110"/><path pathLength="1" d="M400 280L430 170"/>
+</g>
+<g class="notes" fill="none" stroke="currentColor" stroke-width="1.5">
+<path pathLength="1" d="M150 280L100 330H32"/><path pathLength="1" d="M300 80L248 28H86"/><path pathLength="1" d="M400 280L456 336H570"/>
+</g>
+<g class="notation" fill="currentColor"><text x="32" y="318">01</text><text x="86" y="18">02</text><text x="549" y="324">03</text></g>
+</svg>
+</div>
+<div class="story-copy"><div class="eyebrow">Behind the logo</div>
+<h2>Four bars.<br><em>One beat.</em></h2>
+<div class="explain"><p><b>01</b><span><strong>The pulse.</strong> Four bars echo the levels on a DJ mixer.</span></p>
+<p><b>02</b><span><strong>The lean.</strong> Each stroke tilts forward, like a DJ cueing the next track.</span></p>
+<p><b>03</b><span><strong>The drop.</strong> The second bar peaks, then two shorter bars bring the level back down.</span></p></div>
+<button id="redraw"><span aria-hidden="true">↻</span> Replay the drawing</button></div>
+</div></section>
 <section class="wrap faq" id="faq">
 <div><div class="eyebrow">FAQ</div><h2>Good to know.</h2></div>
 <div class="questions">
-<details id="updates" open><summary>How do in-app updates work?</summary><p>On v2.0 or earlier, close the app and replace your EXE once. From v2.1 onward, Deckdrop checks GitHub at launch and every six hours. Click the version badge to check manually. When you’re ready, choose <strong>Update and restart</strong>. Deckdrop downloads and verifies the new EXE for you. Your music and playlists stay in place.</p></details>
+<details id="updates" open><summary>How do in-app updates work?</summary><p>Version 2.1.1 adds independent scrolling to the track list. On v2.0 or earlier, close the app and replace your EXE once. From v2.1 onward, Deckdrop checks GitHub at launch and every six hours. Click the version badge to check manually. When you’re ready, choose <strong>Update and restart</strong>. Deckdrop downloads and verifies the new EXE for you. Your music and playlists stay in place.</p></details>
 <details><summary>Can I use my existing music offline?</summary><p>Yes. Select Add folder in Library to scan MP3, WAV, FLAC, M4A, AAC, OGG and Opus files. Analysis runs locally. Playback depends on your Windows audio codecs. The Downloader tab needs internet access.</p></details>
 <details><summary>Can I correct the BPM or key?</summary><p>Yes. Select ••• on a track to edit its tempo and Camelot key. Mix Next uses your changes. The energy score is based on loudness, so listen to the track before deciding where it fits.</p></details>
 <details><summary>What does the download counter measure?</summary><p>It adds up downloads of the Deckdrop EXE and Windows ZIP files across <a href="https://github.com/SpaceSpider05/Deckdrop/releases">GitHub releases</a>. Repeat downloads and tests count too, so the total can exceed the number of people using the app. This page checks GitHub every two minutes while open and visible.</p></details>

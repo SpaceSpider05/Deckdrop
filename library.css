@@ -32,6 +32,18 @@ header{gap:15px}.brand{margin-right:10px}.modes{margin-right:auto;display:flex;g
 #sources{padding-top:12px;border-top:1px solid var(--edge);cursor:pointer}
 #folderList button{overflow-wrap:anywhere;padding:5px}
 .tracks{min-width:0;border-inline:1px solid var(--edge);padding:0 16px}
+#songs,.tracks .labels{scrollbar-gutter:stable;scrollbar-width:thin}
+.tracks .labels{overflow-y:hidden}
+#songs{overflow-y:auto;overflow-x:hidden;max-height:50vh;overscroll-behavior-y:contain;scrollbar-color:#807691 #202026;outline-offset:3px}
+#songs:focus-visible{outline:1px solid var(--accent)}
+#songs::-webkit-scrollbar,.tracks .labels::-webkit-scrollbar{width:9px}
+#songs::-webkit-scrollbar-thumb{background:#807691;border-radius:8px;border:2px solid #202026}
+#songs::-webkit-scrollbar-track{background:#202026;border-radius:8px}
+@media(min-width:711px) and (max-height:700px){
+ .library #deck{grid-template-columns:108px minmax(0,1fr);padding:11px 16px}
+ .library #timeline{height:37px;margin:4px 0}
+ .library .libtop{margin:4px 0 10px}.library .workspace{margin-top:15px}
+}
 .tools h3{margin:0 auto 0 0;font-size:19px;letter-spacing:-.5px}
 .tools input,.tools select,#controls input{border-radius:8px;border:1px solid #37363f;padding:8px 10px;background:#1b1b21}
 .tools input{max-width:175px}.tools select{max-width:115px}.tools input:focus,#controls input:focus{border-color:var(--lime)}
