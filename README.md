@@ -39,7 +39,7 @@ Select a playlist or filter your collection and choose **Build set**. Give the s
 
 ## Smart DJ Library
 
-[Watch the 20-second walkthrough](https://spacespider05.github.io/Deckdrop/#library) or [see the logo animation](https://spacespider05.github.io/Deckdrop/#mark).
+[Try the interactive browser studio](https://spacespider05.github.io/Deckdrop/#library) or [see the logo animation](https://spacespider05.github.io/Deckdrop/#mark).
 
 Paste a YouTube Mix link to queue up to 100 tracks. If the link has no starting video, open the Mix in YouTube and copy the address while a track is playing. YouTube may show a different selection each time.
 

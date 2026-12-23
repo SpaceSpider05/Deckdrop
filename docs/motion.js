@@ -6,10 +6,6 @@
   const system = matchMedia('(prefers-reduced-motion: reduce)')
   const art = one('.art')
   const story = one('.story')
-  const screen = one('#screen')
-  const movie = one('#demo')
-  const cover = one('#cover')
-  const chapters = all('[data-at]')
   const manual = one('#redraw')
   const fine = matchMedia('(pointer:fine)')
   let enabled = false
@@ -87,46 +83,4 @@
   }
   one('.version').onclick = () => { one('#updates').open = true }
 
-  function progress() {
-    const t = movie.currentTime
-    chapters.forEach((button,i) => {
-      const start = Number(button.dataset.at)
-      const end = Number(chapters[i+1]?.dataset.at || movie.duration || 20)
-      if (t >= start && (t < end || i === chapters.length-1)) {
-        button.setAttribute('aria-current','step')
-        button.style.setProperty('--percent',Math.min(100,(t-start)/(end-start)*100)+'%')
-      } else button.removeAttribute('aria-current')
-    })
-  }
-  function play(at) {
-    cover.hidden = true
-    movie.controls = true
-    if (at !== undefined) movie.currentTime = at
-    movie.play().catch(() => { movie.controls = true })
-  }
-  if (movie.canPlayType('video/mp4')) {
-    movie.controls = false
-    cover.hidden = false
-    cover.onclick = () => { play(0); movie.focus({preventScroll:true}) }
-    one('#watch').onclick = event => {
-      event.preventDefault()
-      screen.scrollIntoView({block:'center'})
-      play(0)
-      movie.focus({preventScroll:true})
-    }
-    chapters.forEach(button => button.onclick = () => {
-      const rect = screen.getBoundingClientRect()
-      if (rect.top < 0 || rect.bottom > innerHeight) screen.scrollIntoView({block:'center'})
-      play(Number(button.dataset.at))
-    })
-    movie.onended = () => {
-      cover.setAttribute('aria-label','Replay the Deckdrop demo')
-      movie.controls = false
-      cover.hidden = false
-    }
-    movie.onerror = () => { cover.hidden = true; movie.controls = true }
-    movie.ontimeupdate = progress
-    movie.onseeked = progress
-    progress()
-  }
 })()

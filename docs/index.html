@@ -9,10 +9,12 @@
 <meta property="og:image" content="https://spacespider05.github.io/Deckdrop/library.png">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="site.css?v=3">
-<link rel="stylesheet" href="motion.css">
-<script defer src="motion.js"></script>
+<link rel="stylesheet" href="motion.css?v=4">
+<script defer src="motion.js?v=4"></script>
 <script defer src="art.js"></script>
 <script defer src="downloads.js"></script>
+<link rel="stylesheet" href="studio.css">
+<script defer src="studio.js"></script>
 </head>
 <body id="top">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -21,7 +23,7 @@
 <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></symbol>
 </svg>
 <header><nav class="wrap" aria-label="Main"><a class="brand" href="#top"><svg class="brandmark" width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><path d="M7 28l3-12"/><path d="M15 36l7-28"/><path d="M24 31l5-20"/><path d="M32 28l3-11"/></svg>Deckdrop</a>
-<a class="navlink" href="#library">Preview</a><a class="navlink" href="#workflow">How it works</a><a class="navlink" href="#mark">The logo</a><a class="navlink" href="#faq">FAQ</a>
+<a class="navlink" href="#library">Try it</a><a class="navlink" href="#workflow">How it works</a><a class="navlink" href="#mark">The logo</a><a class="navlink" href="#faq">FAQ</a>
 <button id="motion" aria-label="Pause animations" title="Pause animations"><span></span></button>
 <a class="git" href="https://github.com/SpaceSpider05/Deckdrop">GitHub <span>↗</span></a></nav></header>
 <main>
@@ -32,7 +34,7 @@
 <p>Pick a mood and set length. Deckdrop orders your tracks by tempo, key and energy. Preview the transitions, then export your set.</p>
 <div class="actions">
 <a class="cta" href="https://github.com/SpaceSpider05/Deckdrop/releases/latest/download/Deckdrop.exe"><svg aria-hidden="true"><use href="#download"/></svg>Download for Windows</a>
-<a class="watch" href="#library" id="watch"><svg aria-hidden="true"><use href="#play"/></svg>Watch demo</a>
+<a class="watch" href="#library" id="watch"><svg aria-hidden="true"><use href="#play"/></svg>Try the studio</a>
 </div>
 <div class="meta">Windows 10 &amp; 11 · x64 · One EXE · No installer</div>
 <div class="counter" id="downloads" role="status" aria-live="polite" aria-atomic="true" title="GitHub release downloads across all versions, including repeat downloads">
@@ -53,6 +55,27 @@
 <div><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#fd526b"/><path fill="white" d="M12 9l12-3v15c0 4-7 4-7 1 0-2 2-3 5-3V11l-8 2v11c0 4-7 4-7 1 0-2 2-3 5-3z"/></svg>Apple Music</div>
 <div><svg viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="5" width="34" height="23" rx="7" fill="#ff3737"/><path d="M15 11v11l10-5.5z" fill="white"/></svg>YouTube</div>
 </div>
+<section class="wrap feature" id="library">
+<div class="section-head reveal"><div class="eyebrow">Interactive studio &nbsp; / &nbsp; Deckdrop 3.0</div>
+<h2>Take the decks.</h2>
+<p>Press play, jump to a drop, then build a set. These six original previews run right in your browser.</p></div>
+<div id="lab" class="reveal">
+<div class="labbar"><b>Deckdrop <small>DEMO</small></b><button id="skin">Theme · Midnight</button><button id="compact" aria-pressed="false">Mini</button><button id="resetLab">Reset</button></div>
+<div class="labdeck">
+<div class="sleeve3"><div class="vinyl3"></div></div>
+<div class="labplayer">
+<div class="labline"><strong id="now"></strong><span id="spec"></span></div>
+<div class="scrub"><canvas id="wave3" width="1400" height="144"></canvas><input type="range" min="0" max="1000" value="0" aria-label="Seek in preview" id="seek3"></div>
+<div class="transport3"><button id="back3" aria-label="Previous track">❮</button><button id="play3" aria-label="Play">▶</button><button id="next3" aria-label="Next track">❯</button><output id="timer3"></output>
+<div id="pads"><button>Intro</button><button>Drop</button><button>Break</button><button>Outro</button></div></div>
+</div></div>
+<div class="labbody">
+<div><div class="labcaption">Sample library <span>06</span></div><div id="samples"></div></div>
+<div class="setbox"><div class="labcaption">Smart Set Builder <span id="length3"></span></div>
+<div class="labline"><select id="curve3" aria-label="Energy curve"><option>Build up</option><option>Peak then cool</option><option>Wind down</option></select><button id="build3">✦ Build set</button></div>
+<div id="set3"></div><div id="tip3" role="status"></div></div>
+</div></div>
+</section>
 <section class="wrap newStudio reveal" id="studio">
 <div><div class="eyebrow">New in 3.0 &nbsp; / &nbsp; Smart Set Builder</div>
 <h2>From crate<br>to <em>play order.</em></h2>
@@ -61,21 +84,10 @@
 <a href="library.png" class="eyebrow">View full screenshot ↗</a></div>
 <a href="library.png"><img src="library.png" loading="lazy" alt="Deckdrop 3 showing a generated set, waveform cues and Camelot keys"></a>
 </section>
-<section class="wrap feature" id="library">
-<div class="section-head reveal"><div class="eyebrow">Library walkthrough · v2 &nbsp; / &nbsp; 00:20</div>
-<h2>See Deckdrop in action.</h2>
-<p>Follow a track from the first tempo check to the final play order.</p></div>
-<div class="showcase reveal">
-<div class="screen" id="screen">
-<video id="demo" width="1440" height="960" playsinline controls preload="none" poster="library.png" src="preview.mp4" aria-label="Deckdrop walkthrough with instrumental music and on-screen instructions" aria-describedby="chapterText"><a href="preview.mp4">Open the video</a></video>
-<button id="cover" hidden aria-label="Play the 20-second Deckdrop demo"><span><svg aria-hidden="true"><use href="#play"/></svg></span></button>
-</div>
-<div class="chapters" id="chapterText">
-<button data-at="0"><span>01 &nbsp; / &nbsp; 00:00</span><strong>Read the track</strong><small>Check the tempo and Camelot key, then jump to a break on the waveform.</small></button>
-<button data-at="7.5"><span>02 &nbsp; / &nbsp; 00:07</span><strong>Find a transition</strong><small>Mix Next suggests compatible keys within 6% of the selected tempo.</small></button>
-<button data-at="11.5"><span>03 &nbsp; / &nbsp; 00:11</span><strong>Build a playlist</strong><small>Drag a track into a playlist and move it into the right spot for your set.</small></button>
-</div></div>
-<div class="video-links"><a href="library.png">Full-size screenshot ↗</a> <a href="preview.mp4">Open video ↗</a></div>
+<section class="wrap extras">
+<article class="reveal"><span>01 / COLLECTION</span><h3>Keep the best take.</h3><p>Compare duplicate files by format and bitrate. Hide extra copies, fill in tags and artwork, or save copies sorted by artist, genre or BPM.</p></article>
+<article class="reveal"><span>02 / PLAYBACK</span><h3>Find your next cue.</h3><p>Read the beat grid and live visualizer. Press 1–4 to jump between cues or M to keep the mini player on top.</p></article>
+<article class="reveal"><span>03 / YOUR STUDIO</span><h3>Make it yours.</h3><p>Choose a theme and accent, check your play counts and listening time, and train mood suggestions with your own labels.</p></article>
 </section>
 <section class="wrap workflow" id="workflow">
 <div><div class="eyebrow">Downloader · How it works</div><h2>Grow your crate.</h2>
