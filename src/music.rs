@@ -179,6 +179,9 @@ fn resolve(q: &str) -> Result<Value> {
 }
 pub fn folder(s: &str) -> Result<PathBuf> {
     let s = s.trim();
+    if std::path::Path::new(s).is_absolute() {
+        return super::library::destination(s);
+    }
     if s.is_empty()
         || s.len() > 240
         || s.ends_with('.')
@@ -211,7 +214,10 @@ fn save(b: &Value) -> Result<Value> {
             })
         })
     };
-    if !exists() {
+    if exists() {
+        return Ok(json!({"existing":true}));
+    }
+    {
         let name = b["name"]
             .as_str()
             .unwrap_or("Track")
@@ -268,9 +274,8 @@ fn save(b: &Value) -> Result<Value> {
 pub fn request(route: &str, b: &Value) -> Result<Value> {
     let q = b["q"].as_str().unwrap_or("").trim();
     match route {
-        "libcover" | "libexport" | "libscan" | "libstore" | "libaudio" | "libanalyze" => {
-            super::library::request(route, b)
-        }
+        "pickDestination" | "libcover" | "libexport" | "libscan" | "libstore" | "libaudio"
+        | "libanalyze" => super::library::request(route, b),
         "libtags" if !q.is_empty() => {
             let mut url = Url::parse("https://itunes.apple.com/search?entity=song&limit=5")?;
             url.query_pairs_mut().append_pair("term", q);
@@ -291,6 +296,14 @@ pub fn request(route: &str, b: &Value) -> Result<Value> {
         }
         "resolve" if !q.is_empty() => resolve(q),
         "match" => search(&format!("ytsearch4:{q} audio")),
+        "createDestination" => {
+            let name = b["name"].as_str().ok_or("Missing folder name")?;
+            if std::path::Path::new(name).is_absolute() {
+                return Err("Use Browse for existing folders".into());
+            }
+            folder(name)?;
+            Ok(json!(true))
+        }
         "folder" => {
             Command::new("explorer.exe")
                 .arg(folder(b["name"].as_str().unwrap_or("Music"))?)

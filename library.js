@@ -69,7 +69,8 @@ async function scan(extra={}){
  applyTheme();libraryVideos.clear()
  data.tracks.forEach(t=>{if(t.video)libraryVideos.add(t.video)})
  render()
- $('folderList').replaceChildren(el('p',lastFolder==='Music'?'Music':'Music · '+lastFolder))
+ $('folderList').replaceChildren(el('p',lastFolder))
+ if(data.unavailable)notify('Download folder unavailable. Reconnect the drive or choose Save to.')
  data.folders.forEach((s,i)=>{
  const b=btn('×  '+s,()=>{if(confirm('Stop scanning '+s+'? Your files will stay in place.'))scan({forget:i})})
  b.title='Remove folder from library';$('folderList').append(b)
@@ -96,7 +97,7 @@ async function scan(extra={}){
  $('scanState').textContent=tracks.length+' tracks · '+tracks.filter(t=>t.auto).length+' analyzed'
  refresh()
  }catch(e){fail(e);$('scanState').textContent='Scan failed'}
- finally{scanning=false;$('pick').disabled=$('rescan').disabled=false;if(dirty&&!library.hidden)scan()}
+ finally{scanning=false;$('pick').disabled=$('rescan').disabled=false;if(dirty&&(!library.hidden||destination!==lastFolder))scan()}
 }
 $('pick').onclick=()=>scan({pick:true})
 $('rescan').onclick=()=>scan()
@@ -376,6 +377,93 @@ audio.ontimeupdate=draw
 audio.onplay=audio.onpause=()=>{player();table()}
 audio.onended=()=>{if(shown.indexOf(current)>=0&&shown.indexOf(current)<shown.length-1)step(1,true)}
 new ResizeObserver(draw).observe($('timeline'))
+
+// Keep folder selection independent from adding read-only library sources.
+$('editor').classList.add('library')
+document.body.append($('editor'))
+const pathButton=btn('',folderOptions)
+pathButton.id='destinationButton'
+const folderControl=$('folderName').parentElement
+folderControl.querySelector('label').hidden=true
+$('folderName').hidden=true
+folderControl.append(pathButton)
+function destinationLabel(){
+ const name=destination.split(/[\\/]/).filter(Boolean).pop()||destination
+ pathButton.textContent='Save to · '+name+' ▾'
+ pathButton.title='Change download folder · '+destination
+ pathButton.setAttribute('aria-label',pathButton.title)
+}
+destinationLabel()
+function folderOptions(){
+ if(running)return
+ const c=dialog('Download folder')
+ const location=el('div',destination,'folderPath')
+ const info=el('p','Choose an existing folder, even if it contains music. Use New folder in the Windows dialog to create one. Existing tracks stay in place.','hint')
+ const message=el('div','','folderError');message.setAttribute('role','status')
+ function apply(path){
+ if(!path||running)return
+ destination=path;$('folderName').value=path;destinationLabel();render();close()
+ dirty=true
+ if(!scanning)scan()
+ }
+ c.append(el('strong','Currently saving to'),location,info)
+ const browse=primary(c,'Browse or create folder…',async()=>{
+ browse.disabled=true
+ try{apply(await api('pickDestination'))}catch(e){message.textContent=e.message}
+ finally{browse.disabled=false}
+ })
+ const local=el('input');local.maxLength=80;local.value=destination.includes('\\')?'Music':destination
+ field(c,'Or use a folder beside Deckdrop',local)
+ const use=btn('Use or create local folder',async()=>{
+ const name=local.value.trim()
+ if(!name||name==='.'||name==='..'||/[<>:"/\\|?*]/.test(name)||name.endsWith('.')){message.textContent='Enter a single folder name.';return}
+ use.disabled=true
+ try{await api('createDestination',{name});apply(name)}catch(e){message.textContent=e.message}
+ finally{use.disabled=false}
+ })
+ c.append(use,message)
+}
+const announce=el('div')
+announce.id='releaseNotice';announce.hidden=true;announce.setAttribute('role','status')
+const releaseText=el('strong')
+const viewRelease=btn('Review update',openUpdates)
+viewRelease.className='green'
+const dismissRelease=btn('Later',()=>{announce.hidden=true;deferredTag=offer?.tag})
+announce.append(releaseText,viewRelease,dismissRelease)
+document.querySelector('header').after(announce)
+layout.observe(announce)
+let deferredTag=''
+function desktopAlert(kind,message){
+ if(desktop)api('desktopNotice',{kind,message}).catch(()=>{})
+}
+function announceRelease(){
+ announce.hidden=!offer||deferredTag===offer.tag
+ if(!offer)return
+ releaseText.textContent='Deckdrop '+offer.tag+' is ready to install'
+ if(stored.notifiedVersion!==offer.tag){
+ stored.notifiedVersion=offer.tag
+ render()
+ desktopAlert('update',offer.tag+' is available. Open Deckdrop and choose Review update.')
+ }
+}
+const toast=el('div')
+toast.id='downloadToast';toast.hidden=true;toast.setAttribute('role','status')
+document.body.append(toast)
+let pendingNotices=[],noticeTimer,hideTimer
+window.addEventListener('deckdrop:complete',({detail})=>{
+ pendingNotices.push(detail)
+ if(noticeTimer)return
+ noticeTimer=setTimeout(()=>{
+ const batch=pendingNotices;pendingNotices=[];noticeTimer=null
+ const title=batch.length===1?batch[0].title:batch.length+' tracks'
+ const where=batch.every(x=>x.folder===batch[0].folder)?' · '+batch[0].folder:''
+ const message=title+where
+ desktopAlert('download',message)
+ toast.textContent='✓  Saved '+message;toast.hidden=false
+ clearTimeout(hideTimer);hideTimer=setTimeout(()=>toast.hidden=true,5500)
+ },800)
+})
+
 // Release checks are automatic. A restart always requires an explicit click.
 const version=document.querySelector('meta[name="deckdrop-version"]').content
 const updates=btn('v'+version,openUpdates)
@@ -419,6 +507,7 @@ async function checkUpdates(){
    $('installNow').hidden=!offer
    $('checkAgain').disabled=false
    checking=false
+   announceRelease()
  }
 }
 $('later').onclick=()=>panel.close()

@@ -105,3 +105,13 @@ body[data-theme="2"]{--lime:#ffb46d;background:#201314}
 .mini #mini{background:var(--lime);color:#141418}
 @media(max-width:1020px){.transport{flex-wrap:wrap}#volLabel{display:none}#vol{width:68px}#cues button,#mini{padding:0 6px}.library>.libtop{gap:6px}.libtop button{padding:9px}.library>.libtop h1{font-size:24px}}
 @media(prefers-reduced-motion:reduce){#artwork.spinning .record{animation:none}}
+
+#destinationButton{max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.folderPath,#folderList p{overflow-wrap:anywhere;color:var(--accent)}
+.folderError{color:#ffbc94}
+#releaseNotice:not([hidden]){display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:min(95%,1500px);margin:0 auto 15px;padding:12px 16px;border:1px solid #495b39;background:#20281d;border-radius:14px;font-size:14px}
+#releaseNotice strong{margin-right:auto;color:var(--lime)}
+#releaseNotice button{padding:8px 13px}
+#downloadToast{position:fixed;bottom:18px;right:18px;z-index:99;max-width:min(440px,90vw);color:var(--lime);background:#1e231c;border:1px solid #516342;padding:14px 18px;border-radius:13px;box-shadow:0 8px 30px #0006;overflow-wrap:anywhere;pointer-events:none}
+.mini #releaseNotice:not([hidden]){display:none}
+@media(max-width:1100px){#destinationButton{max-width:145px}}

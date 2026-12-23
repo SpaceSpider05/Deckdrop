@@ -1,4 +1,4 @@
-# Deckdrop 3.0.0
+# Deckdrop 3.1.0
 
 Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests compatible tracks and lets you build playlists by dragging tracks into order. The Downloader tab still supports Spotify, Apple Music, YouTube and title searches.
 
@@ -8,7 +8,7 @@ Prepare a set from the music on your PC. Deckdrop analyzes local audio, suggests
 
 Click the link above to download the latest executable directly from GitHub Releases. Double-click **Deckdrop.exe** to start. You can skip the source archives and setup scripts.
 
-See the [v3.0.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v3.0.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
+See the [v3.1.0 release notes and SHA-256 checksum](https://github.com/SpaceSpider05/Deckdrop/releases/tag/v3.1.0) or [browse all releases](https://github.com/SpaceSpider05/Deckdrop/releases).
 
 ## Update from inside Deckdrop
 
@@ -20,13 +20,15 @@ Deckdrop fetches the full EXE over HTTPS, compares its size and SHA-256 with Git
 
 ![Smart Library with a waveform, track analysis, playlist and Mix Next suggestions](docs/library.png)
 
+Deckdrop 3.1 shows **Review update** and **Later** when a new version is available. Later hides the banner for this session. The version button stays available. In the desktop app, Windows also gets one silent alert per new release. Windows notification settings can suppress these alerts.
+
 ## Open the app
 
 Keep **Deckdrop.exe** in a writable folder. To move it to another PC, copy just the EXE. It includes Node.js, FFmpeg and yt-dlp and runs without administrator access.
 
 The unsigned build targets 64-bit Windows 10 (1809 or later) and Windows 11 with the standard Windows utilities, including curl. It uses WebView2 when available. If creating the desktop view fails, it opens a local page in your default browser. You can also run `Deckdrop.exe --browser` to request this mode. The fallback uses a temporary loopback port and exits after three minutes without requests. Its queue is session-specific.
 
-On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\3.0.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
+On first launch the app extracts about 173 MiB of bundled tools to `%LOCALAPPDATA%\Deckdrop\runtime\3.1.0`. It checks the files on launch and restores damaged or missing copies. Allow extra space for the browser profile and music. Internet access is needed for updates, online searches and downloads.
 
 ## Smart Set Builder
 
@@ -60,7 +62,9 @@ Library folders, cached results, corrections and playlists stay in `%LOCALAPPDAT
 - Paste multiple links separated by spaces or line breaks. Failed links remain in the input for retry. **Pause queue** stops new jobs and retries while active transfers finish. Failed saves retry twice. Download all skips source IDs found in the scanned folders. Use an individual download to request another format.
 - Paste a public Spotify track, album or playlist, an Apple Music track or album, or a YouTube video or playlist. You can also type an artist and title. Choose **Find tracks**.
 - Spotify and Apple Music supply metadata. Deckdrop searches YouTube for audio and ranks candidates by duration. Open the YouTube link and check the version, especially for remixes and clean edits.
-- Choose MP3 or M4A. Set a folder name next to **Open folder**. Files go in that folder beside the executable. If the folder is read-only, look under `%USERPROFILE%\Music\Deckdrop` or click **Open folder**.
+- Choose MP3 or M4A. Click **Save to → Browse or create folder** to select an existing Windows folder or choose **New folder** in the picker. A folder can already contain music. The desktop app remembers the selected folder and scans it for your library. Keep enough free disk space for new files.
+- For a folder beside the EXE, enter a name and choose **Use or create local folder**. When the EXE location is read-only, local folders go under `%USERPROFILE%\Music\Deckdrop`. **Open folder** opens the active location.
+- Newly saved tracks trigger a silent Windows notification and an in-app confirmation. Tracks finishing together share a notification. Already saved files and failed downloads do not trigger success alerts. The browser fallback shows in-app messages only.
 - Use **Download** for one track or **Download all** for the full queue. Up to three matches and three downloads run concurrently. Filtering only changes the view. Keep the app open until the queue finishes.
 - Only download music you have permission to save. Conversion cannot improve the source quality.
 
@@ -88,4 +92,4 @@ The optional **Start Deckdrop.cmd** launches the legacy browser version. The Rus
 
 ## Publishing future updates
 
-Match the version in Cargo.toml to a new stable tag such as `v3.0.1`. Keep the startup check and ready signal in `src/update.rs` and `library.js`. Test the release build, attach it as **Deckdrop.exe** to a draft release in SpaceSpider05/Deckdrop, verify GitHub's SHA-256 digest and publish as the latest stable release. The updater skips drafts, prereleases and versions older than or equal to the installed version.
+Match the version in Cargo.toml to a new stable tag such as `v3.1.1`. Keep the startup check and ready signal in `src/update.rs` and `library.js`. Test the release build, attach it as **Deckdrop.exe** to a draft release in SpaceSpider05/Deckdrop, verify GitHub's SHA-256 digest and publish as the latest stable release. The updater skips drafts, prereleases and versions older than or equal to the installed version.

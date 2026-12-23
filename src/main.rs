@@ -1,6 +1,8 @@
 #![windows_subsystem = "windows"]
 mod analysis;
 mod browser;
+mod desktop;
+use tao::platform::windows::WindowExtWindows;
 mod library;
 mod music;
 mod portable;
@@ -69,6 +71,7 @@ fn start() -> Result<(), Box<dyn Error>> {
         .with_min_inner_size(LogicalSize::new(760.0, 600.0))
         .build(&event_loop)?;
 
+    desktop::attach(window.hwnd());
     let state = load_state();
     let initial_state = serde_json::to_string(&state)?;
     let ipc_proxy = proxy.clone();
@@ -104,6 +107,7 @@ fn start() -> Result<(), Box<dyn Error>> {
     {
         Ok(v) => v,
         Err(_) => {
+            desktop::detach();
             drop(window);
             return browser::start();
         }
@@ -121,6 +125,7 @@ fn start() -> Result<(), Box<dyn Error>> {
                 if update::swapping() {
                     return;
                 }
+                desktop::detach();
                 *control_flow = ControlFlow::Exit;
             }
             Event::UserEvent(UserEvent::Mini(enabled)) => {
@@ -193,6 +198,10 @@ fn handle_ipc(body: &str) -> Option<IpcResponse> {
             }
             None
         }
+        Some("desktopNotice") => Some(IpcResponse {
+            key: key?,
+            result: Ok(json!(desktop::notify(&data))),
+        }),
         Some("watch") => {
             let key = key?;
             let result = open_youtube(&data).map(|_| json!(true));
@@ -203,7 +212,8 @@ fn handle_ipc(body: &str) -> Option<IpcResponse> {
         }
         Some(
             route @ ("resolve" | "match" | "folder" | "save" | "paste" | "libscan" | "libstore"
-            | "libcover" | "libexport" | "libtags" | "libaudio" | "libanalyze"),
+            | "createDestination" | "pickDestination" | "libcover" | "libexport"
+            | "libtags" | "libaudio" | "libanalyze"),
         ) => {
             let key = key?;
             Some(IpcResponse {

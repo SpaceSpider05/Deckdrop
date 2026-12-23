@@ -310,6 +310,8 @@ mod tests {
         v["tag_name"] = json!("v3.0.0");
         assert!(parse(&v, "2.1.2").unwrap().is_some());
         assert!(parse(&v, "3.0.0").unwrap().is_none());
+        v["tag_name"] = json!("v3.1.0");
+        assert!(parse(&v, "3.0.0").unwrap().is_some());
         v["prerelease"] = json!(true);
         assert!(parse(&v, "1.0.0").is_err());
         v["prerelease"] = json!(false);

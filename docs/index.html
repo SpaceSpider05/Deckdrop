@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deckdrop 3.0.0 — Smart DJ library for Windows</title>
-<meta name="description" content="Analyze BPM and key, preview waveforms and build playlists. Deckdrop 3.0 for Windows now checks for updates inside the app.">
+<title>Deckdrop 3.1.0 — Smart DJ library for Windows</title>
+<meta name="description" content="Analyze BPM and key, preview waveforms and build playlists. Deckdrop 3.1 for Windows adds folder selection, download notifications and update alerts.">
 <meta name="theme-color" content="#101012">
 <meta property="og:image" content="https://spacespider05.github.io/Deckdrop/library.png">
 <link rel="icon" href="icon.svg">
@@ -29,7 +29,7 @@
 <main>
 <section class="wrap hero">
 <div class="intro">
-<a class="eyebrow version" href="#updates"><span class="light"></span> Deckdrop 3.0 <span>In-app updates ↗</span></a>
+<a class="eyebrow version" href="#updates"><span class="light"></span> Deckdrop 3.1 <span>Update alerts ↗</span></a>
 <h1>Shape your<br><em>next set.</em></h1>
 <p>Pick a mood and set length. Deckdrop orders your tracks by tempo, key and energy. Preview the transitions, then export your set.</p>
 <div class="actions">
@@ -93,7 +93,7 @@
 <div><div class="eyebrow">Downloader · How it works</div><h2>Grow your crate.</h2>
 <ol><li><h3>Paste a link</h3><p>Paste several links together. Start with a Spotify playlist, a track or album from Spotify or Apple Music, or a YouTube link. You can also search by title.</p></li>
 <li><h3>Check the mix</h3><p>Review the suggested YouTube matches. Compare durations and listen on YouTube to check the edit before saving.</p></li>
-<li><h3>Save your tracks</h3><p>Choose MP3 or M4A and a folder. Pause the queue between tracks. Deckdrop retries failed saves and skips known library IDs in bulk downloads.</p></li></ol>
+<li><h3>Save your tracks</h3><p>Use Save to for an existing folder or create a new one. Windows alerts you when tracks are saved. You can pause the queue between tracks, and failed saves retry automatically.</p></li></ol>
 </div>
 <a class="preview" href="deckdrop.png" aria-label="Open full-size Deckdrop screenshot"><img src="deckdrop.png" loading="lazy" width="1770" height="1170" alt="Deckdrop queue with a matched track, format selector and download controls"><span>View full size ↗</span></a>
 </section>
@@ -124,7 +124,7 @@
 <section class="wrap faq" id="faq">
 <div><div class="eyebrow">FAQ</div><h2>Good to know.</h2></div>
 <div class="questions">
-<details id="updates" open><summary>How do in-app updates work?</summary><p>Version 3.0 adds Smart Set Builder and DJ exports. On v2.0 or earlier, close the app and replace your EXE once. From v2.1 onward, Deckdrop checks GitHub at launch and every six hours. Click the version badge to check manually. When you’re ready, choose <strong>Update and restart</strong>. Deckdrop downloads and verifies the new EXE for you. Your music and playlists stay in place.</p></details>
+<details id="updates" open><summary>How do in-app updates work?</summary><p>Version 3.1 shows an update banner and a Windows notification. Choose Review update or Later. On v2.0 or earlier, close the app and replace your EXE once. From v2.1 onward, Deckdrop checks GitHub at launch and every six hours. Click the version badge to check manually. When you’re ready, choose <strong>Update and restart</strong>. Deckdrop downloads and verifies the new EXE for you. Your music and playlists stay in place.</p></details>
 <details><summary>Can I use my existing music offline?</summary><p>Yes. Select Add folder in Library to scan MP3, WAV, FLAC, M4A, AAC, OGG and Opus files. Analysis runs locally. Playback depends on your Windows audio codecs. The Downloader tab needs internet access.</p></details>
 <details><summary>Can I correct the BPM or key?</summary><p>Yes. Select ••• on a track to edit its tempo and Camelot key. Mix Next uses your changes. The energy score is based on loudness, so listen to the track before deciding where it fits.</p></details>
 <details><summary>What does the download counter measure?</summary><p>It adds up downloads of the Deckdrop EXE and Windows ZIP files across <a href="https://github.com/SpaceSpider05/Deckdrop/releases">GitHub releases</a>. Repeat downloads and tests count too, so the total can exceed the number of people using the app. This page checks GitHub every two minutes while open and visible.</p></details>

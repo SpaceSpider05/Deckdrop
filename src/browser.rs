@@ -63,6 +63,8 @@ fn serve(mut req: Request, host: &str) {
                 | "/updateReady"
                 | "/match"
                 | "/folder"
+                | "/createDestination"
+                | "/pickDestination"
                 | "/save"
                 | "/libscan"
                 | "/libstore"

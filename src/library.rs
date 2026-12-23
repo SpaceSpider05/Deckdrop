@@ -95,6 +95,14 @@ fn pick() -> Result<Option<String>> {
 }
 pub fn request(route: &str, b: &Value) -> Result<Value> {
     match route {
+        "pickDestination" => {
+            let Some(path) = super::desktop::choose()? else {
+                return Ok(Value::Null);
+            };
+            let _guard = STATE.lock().unwrap();
+            remember(&path)?;
+            Ok(json!(path))
+        }
         "libexport" => export(b),
         "libcover" => {
             let id = b["id"].as_str().ok_or("Missing track")?;
@@ -150,7 +158,13 @@ pub fn request(route: &str, b: &Value) -> Result<Value> {
             store("folders.json", &json!(extra))?;
             let mut roots = HashSet::from([super::portable::music_base().join("Music")]);
             let active = b["folder"].as_str().unwrap_or("Music");
-            roots.insert(super::music::folder(active)?);
+            let mut unavailable = false;
+            match super::music::folder(active) {
+                Ok(p) => {
+                    roots.insert(p);
+                }
+                Err(_) => unavailable = true,
+            }
             roots.extend(extra.iter().map(PathBuf::from));
             let mut files = HashMap::new();
             let mut rows = vec![];
@@ -158,7 +172,9 @@ pub fn request(route: &str, b: &Value) -> Result<Value> {
                 scan(&p, 0, &mut files, &mut rows)
             }
             *FILES.lock().unwrap() = files;
-            Ok(json!({"tracks":rows,"folders":extra,"sets":read("sets.json")}))
+            Ok(
+                json!({"unavailable":unavailable,"tracks":rows,"folders":extra,"sets":read("sets.json")}),
+            )
         }
         "libstore" => {
             let _lock = STATE.lock().unwrap();
@@ -340,4 +356,30 @@ mod tests {
         assert_eq!(label("../../DJ:*"), "DJ");
         assert_eq!(label("..."), "Unknown");
     }
+}
+
+fn remember(path: &str) -> Result<()> {
+    let mut paths: Vec<String> =
+        serde_json::from_value(read("destinations.json").unwrap_or(json!([])))?;
+    if !paths.iter().any(|s| s == path) {
+        paths.push(path.to_owned());
+        store("destinations.json", &json!(paths))?;
+    }
+    Ok(())
+}
+
+// Only the native picker can authorize a destination outside the portable folder.
+pub fn destination(path: &str) -> Result<PathBuf> {
+    let paths: Vec<String> =
+        serde_json::from_value(read("destinations.json").unwrap_or(json!([])))?;
+    if !paths.iter().any(|s| s == path) {
+        return Err("Choose this folder using Browse first.".into());
+    }
+    let p = PathBuf::from(path);
+    if !p.is_dir() {
+        return Err(
+            "Download folder unavailable. Reconnect the drive or choose another folder.".into(),
+        );
+    }
+    Ok(p)
 }
