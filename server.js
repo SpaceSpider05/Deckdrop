@@ -144,7 +144,11 @@ async function resolve(q) {
           : u.searchParams.get("v") ||
             u.pathname.match(/^\/(?:shorts|live)\/([\w-]+)/)?.[1],
       list = u.searchParams.get("list");
-    if (valid(id))
+    if (list && /^RD[\w-]*$/.test(list)) {
+      const seed = valid(id) ? id : list.match(/^RD(?:MM|AMVM)?([\w-]{11})$/)?.[1];
+      check(seed, "Open this Mix in YouTube and copy the address while a track is playing.");
+      tracks = await search(`https://www.youtube.com/watch?v=${seed}&list=${list}`);
+    } else if (valid(id))
       tracks = await search("https://www.youtube.com/watch?v=" + id);
     else {
       check(list && /^[\w-]+$/.test(list));

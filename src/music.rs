@@ -94,6 +94,30 @@ fn spotify(html: &str, kind: &str) -> Result<Value> {
     }
     Ok(json!({"tracks":rows}))
 }
+fn youtube_target(id: &str, list: &str) -> Result<String> {
+    let video = |s: &str| s.len() == 11 && valid(s);
+    // YouTube serves radio mixes through the watch page of a starting video.
+    if list.starts_with("RD") && valid(list) {
+        let seed = if video(id) {
+            id
+        } else {
+            ["RD", "RDMM", "RDAMVM"]
+                .iter()
+                .filter_map(|prefix| list.strip_prefix(prefix))
+                .find(|s| video(s))
+                .ok_or("Open this Mix in YouTube and copy the address while a track is playing.")?
+        };
+        Ok(format!(
+            "https://www.youtube.com/watch?v={seed}&list={list}"
+        ))
+    } else if video(id) {
+        Ok(format!("https://www.youtube.com/watch?v={id}"))
+    } else if valid(list) {
+        Ok(format!("https://www.youtube.com/playlist?list={list}"))
+    } else {
+        Err("Invalid YouTube link".into())
+    }
+}
 fn resolve(q: &str) -> Result<Value> {
     if !q.starts_with("https://") && !q.starts_with("http://") {
         return Ok(json!({"choices":search(&format!("ytsearch5:{q}"))?}));
@@ -147,13 +171,7 @@ fn resolve(q: &str) -> Result<Value> {
                 param("v")
             };
             let list = param("list");
-            let target = if id.len() == 11 && valid(&id) {
-                format!("https://www.youtube.com/watch?v={id}")
-            } else if valid(&list) {
-                format!("https://www.youtube.com/playlist?list={list}")
-            } else {
-                return Err("Invalid YouTube link".into());
-            };
+            let target = youtube_target(&id, &list)?;
             Ok(json!({"tracks":search(&target)?}))
         }
         _ => Err("Use a Spotify, Apple Music or YouTube link.".into()),
@@ -277,6 +295,31 @@ pub fn request(route: &str, b: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn youtube_mix_links() {
+        let id = "4GkWZsTMq2s";
+        for prefix in ["RD", "RDMM", "RDAMVM"] {
+            let list = format!("{prefix}{id}");
+            assert_eq!(
+                super::youtube_target("", &list).unwrap(),
+                format!("https://www.youtube.com/watch?v={id}&list={list}")
+            );
+        }
+        assert_eq!(
+            super::youtube_target(id, "RDMM").unwrap(),
+            format!("https://www.youtube.com/watch?v={id}&list=RDMM")
+        );
+        assert!(super::youtube_target("", "RDMM").is_err());
+        assert!(super::youtube_target("", "RD4GkWZsTMq2s&x").is_err());
+        assert_eq!(
+            super::youtube_target(id, "PL123").unwrap(),
+            format!("https://www.youtube.com/watch?v={id}")
+        );
+        assert_eq!(
+            super::youtube_target("", "PL123").unwrap(),
+            "https://www.youtube.com/playlist?list=PL123"
+        );
+    }
     use super::*;
     #[test]
     fn playlist_metadata() {
